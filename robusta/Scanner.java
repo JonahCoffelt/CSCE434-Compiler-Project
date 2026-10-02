@@ -11,8 +11,9 @@ public class Scanner implements Iterator<Token> {
 
     private int lineNum;    // current line number
     private int charPos;    // character offset on current line
+    private int startLine;
+    private int startPos;
 
-    private String scan;    // current lexeme being scanned in
     private int nextChar;   // contains the next char (-1 == EOF)
 
     // reader will be a FileReader over the source file
@@ -54,10 +55,11 @@ public class Scanner implements Iterator<Token> {
             } catch (IOException e) {
                 e.printStackTrace();
             }
-            charPos++;
             if (c == '\n') {
                 charPos = 1;
                 lineNum++;
+            } else {
+                charPos++;
             }
         }
         return c;
@@ -69,10 +71,7 @@ public class Scanner implements Iterator<Token> {
      */
     @Override
     public boolean hasNext () {
-        if (nextChar == -1 && closed) {
-            return false;
-        }
-        return true;
+        return !closed;
     }
 
     /*
@@ -89,171 +88,69 @@ public class Scanner implements Iterator<Token> {
             throw new NoSuchElementException();
         }
 
-        // Clear whitespace
-        clearWhitespace();
+        // skip whitespace so spaces/newlines are not tokens
+        while (nextChar != -1 && Character.isWhitespace(nextChar)) {
+            readChar();
+        }
 
-        // Get start line and position
-        int startLine = lineNum;
-        int startPos = charPos;
-       
-        // Check eof
+        // emit EOF once, then close so hasNext() becomes false
         if (nextChar == -1) {
             closed = true;
-            return Token.EOF(startLine, startPos);
-        }
-
-        // Read the current character
-        char c = (char)nextChar;
-
-        // Unique one char tokens
-        switch (c) {
-            case '(', ')', '{', '}', '[', ']', ',', ':', ';', '.':
-                readChar();
-                return new Token(String.valueOf(c), startLine, startPos);
-            default:
-                break;
-        }
-
-        // DFA for the scanner
-        int state = 0;
-        scan = "";
-        while (true) {
-            boolean clearScan = false;
-            switch (state) {
-                // Start state
-                case 0:
-                    // arithmetic operators
-                    if (c == '+') state = 2;
-                    else if (c == '-') state = 3;
-                    else if (c == '*' || c == '^' || c == '%') state = 4;
-                    else if (c == '/') state = 10;
-
-                    // relational operators
-                    else if (c == '=' || c == '<' || c == '>') state = 4;
-                    else if (c == '!') state = 5;
-
-                    //  numbers
-                    else if (Character.isDigit(c)) state = 6;
-
-                    // words
-                    else if (Character.isLetter(c) || c == '_') state = 9;
-
-                    // may encounter whitespace after comments are cleared
-                    else if (Character.isWhitespace(nextChar) || c == '\n') {
-                        state = 0;
-                        clearScan = true;
-                    }
-
-                    // no match found, enter error state
-                    else state = -1;
-                    
-                    break;
-
-                // error state
-                case -1:
-                    return Token.ERROR(scan, startLine, startPos);
-
-                // always accepts
-                case 1:
-                    return new Token(scan, startLine, startPos);
-
-                // first +
-                case 2:
-                    if (c == '=' || c == '+') state = 1;
-                    else return new Token(scan, startLine, startPos);
-                    break;
-                // first -
-                case 3:
-                    if (c == '=' || c == '-') state = 1;
-                    else if (Character.isDigit(c)) state = 6;
-                    else return new Token(scan, startLine, startPos);
-                    break;
-                // first *, ^, %, =, <, >
-                case 4:
-                    if (c == '=') state = 1;
-                    else return new Token(scan, startLine, startPos);
-                    break;
-
-                // first ! (accept !=, but not ![a-zA-z_0-9])
-                case 5:
-                    if (c == '=') state = 1;
-                    else return Token.ERROR(scan, startLine, startPos);
-                    break;
-
-                // digits on left of . for int
-                case 6:
-                    if (Character.isDigit(c)) state = 6;
-                    else if (c == '.') state = 7;
-                    else return Token.INT_VAL(scan, startLine, startPos);
-                    break;
-                // . for float
-                case 7:
-                    if (Character.isDigit(c)) state = 8;
-                    else return Token.ERROR(scan, startLine, startPos);
-                    break;
-                // digits on right of . for float
-                case 8:
-                    if (Character.isDigit(c)) state = 8;
-                    else return Token.FLOAT_VAL(scan, startLine, startPos);
-                    break;
-
-                // letters, digits, and underscores for identifiers and reserved words
-                // Let token find reserved words
-                case 9:
-                    if (Character.isLetter(c) || c == '_' || Character.isDigit(c)) state = 9;
-                    else return new Token(scan, startLine, startPos);
-                    break;
-
-                // first '/' may be comment or division
-                case 10:
-                    if (c == '=') state = 1;
-                    else if (c == '/') state = 11;
-                    else if (c == '*') state = 12;
-                    else return new Token(scan, startLine, startPos);
-                    break;
-
-                // line comment
-                case 11:
-                    if (c == '\n') {
-                        state = 0;
-                        clearScan = true;
-                    }
-                    else if (nextChar == -1) {
-                        closed = true;
-                        return Token.EOF(startLine, startPos);
-                    }
-                    break;
-
-                // enter block comment
-                case 12:
-                    if (c == '*') state = 13;
-                    else if (nextChar == -1) return Token.ERROR(scan, startLine, startPos);
-                    break;
-
-                // exit block comment
-                case 13:
-                    if (c == '/') {
-                        state = 0;
-                        clearScan = true;
-                    }
-                    else if (nextChar == -1) return Token.ERROR(scan, startLine, startPos);
-                    else state = 12;
-                    break;
-
-                default:
-                    break;
+            try {
+                input.close();
+            } catch (IOException e) {
+                e.printStackTrace();
             }
+            return Token.EOF(lineNum, charPos);
+        }
 
+        // location is the beginning of the token
+        startLine = lineNum;
+        startPos = charPos;
+
+        Character c = (char) nextChar;
+        readChar();
+
+        // scan word
+        if (Character.isLetter(c)) {
+            return scanWord(c);
+        }
+
+        // scan number (no whitespace between '-' and first digit)
+        if (Character.isDigit(c) || (c == '-' && Character.isDigit(nextChar))) {
+            return scanNumber(c);
+        }
+
+        // single symbols ,:;.()[]{}
+        if (c == ',' || c == ':' || c == ';' || c == '.' || c == '(' || c == ')' || c == '[' || c == ']' || c == '{' || c == '}') {
+            return new Token(c.toString(), startLine, startPos);
+        }
+
+        // comment - single line
+        if (c == '/' && nextChar == '/') {
             readChar();
-            scan += c;
-            c = (char)nextChar;
-
-            if (clearScan) {
-                scan = "";
-                startLine = lineNum;
-                startPos = charPos;
-            }
+            scanComment();
+            return next();
         }
+
+        // comment - multi line
+        if (c == '/' && nextChar == '*') {
+            readChar();
+            boolean commentClosed = scanCommentMultiLine();
+
+            if (!commentClosed) {
+                return Token.ERROR("/*", startLine, startPos);
+            }
+
+            return next();
+        }
+
+        // symbol
+        if (c == '^' || c == '*' || c == '/' || c == '%' || c == '+' || c == '-' || c == '=' || c == '<' || c == '>' || c == '!') {
+            return scanSymbol(c);
+        }
+
+        return scanError(c.toString());
     }
     
     
@@ -261,9 +158,115 @@ public class Scanner implements Iterator<Token> {
     //           that you find make for a cleaner design
     //           (useful for handling special case Tokens such as comments, id, numbers, etc.)
 
-    private void clearWhitespace() {
-        while (Character.isWhitespace(nextChar)) {
+    private Token scanWord (Character start) {
+        // create word builder
+        StringBuilder word = new StringBuilder();
+        word.append(start);
+
+        // loop until end of word
+        while (hasNext() && (Character.isLetter(nextChar) || Character.isDigit(nextChar) || nextChar == '_')) {
+            word.append((char) nextChar);
             readChar();
         }
+        
+        // match word
+        String wordStr = word.toString();
+        if (Token.Kind.matches(wordStr)) {
+            return new Token(wordStr, startLine, startPos);
+        }
+
+        // if word is not matched to a keyword, return IDENT
+        return Token.IDENT(wordStr, startLine, startPos);
+    }
+
+    private Token scanNumber (Character start) {
+        // create number builder
+        StringBuilder number = new StringBuilder();
+        number.append(start);
+
+        // loop until end of number
+        while (hasNext() && Character.isDigit(nextChar)) {
+            number.append((char) nextChar);
+            readChar();
+        }
+
+        // return integer
+        if (!hasNext() || nextChar != '.') {
+            return Token.INT_VAL(number.toString(), startLine, startPos);
+        }
+
+        // scan float
+        number.append('.');
+        readChar();
+
+        if (!hasNext() || !Character.isDigit(nextChar)) {
+            // 12. is not a valid float; extra stray chars glue onto the ERROR lexeme
+            return scanError(number.toString());
+        }
+
+        // loop until end of float
+        while (hasNext() && Character.isDigit(nextChar)) {
+            number.append((char) nextChar);
+            readChar();
+        }
+        
+        // return float — keep the source lexeme (avoid Float.toString rounding)
+        return Token.FLOAT_VAL(number.toString(), startLine, startPos);
+    }
+
+    private void scanComment () {
+        while (nextChar != -1 && nextChar != '\n') {
+            readChar();
+        }
+    }
+
+    private boolean scanCommentMultiLine () {
+        while (nextChar != -1) {
+            int c = readChar();
+            if (c == '*' && nextChar == '/') {
+                readChar();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Token scanSymbol (Character c) {
+        // ! must be followed by =
+        if (c == '!' && nextChar != '=') {
+            return scanError(c.toString());
+        }
+
+        if (nextChar == '=') {
+            readChar();
+            return new Token(c.toString() + '=', startLine, startPos);
+        }
+
+        if (c == '+' && nextChar == '+') {
+            readChar();
+            return new Token(c.toString() + '+', startLine, startPos);
+        }
+
+        if (c == '-' && nextChar == '-') {
+            readChar();
+            return new Token(c.toString() + '-', startLine, startPos);
+        }
+
+        return new Token(c.toString(), startLine, startPos);
+    }
+
+    private Token scanError(String soFar) {
+        StringBuilder err = new StringBuilder(soFar);
+        while (nextChar != -1
+                && !Character.isWhitespace(nextChar)
+                && !canStartToken(nextChar)) {
+            err.append((char) nextChar);
+            readChar();
+        }
+        return Token.ERROR(err.toString(), startLine, startPos);
+    }
+
+    private boolean canStartToken(int c) {
+        return Character.isLetter(c) || Character.isDigit(c) || c == '.' || c == '-' || c == '+' || c == '*' || c == '/' || c == '%' || c == '=' || c == '<' || c == '>' || c == '!' || c == '^' || c == ':' || c == ';' || c == ',' || c == '(' || c == ')' || c == '[' || c == ']' || c == '{' || c == '}';
     }
 }

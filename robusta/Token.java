@@ -1,5 +1,8 @@
 package robusta;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class Token {
 
     public enum Kind {
@@ -10,11 +13,9 @@ public class Token {
 
         // arithmetic operators
         POW("^"),
-
         MUL("*"),
         DIV("/"),
         MOD("%"),
-
         ADD("+"),
         SUB("-"),
 
@@ -89,13 +90,22 @@ public class Token {
         IDENT(),
 
         EOF(),
-
         ERROR();
 
-        private String defaultLexeme;
+        private final String defaultLexeme;
+
+        // map for looking up Kind by lexeme
+        private static final Map<String, Kind> BY_LEXEME = new HashMap<>();
+        static {
+            for (Kind kind : values()) {
+                if (kind.hasStaticLexeme()) {
+                    BY_LEXEME.put(kind.defaultLexeme, kind);
+                }
+            }
+        }
 
         Kind () {
-            defaultLexeme = "";
+            defaultLexeme = null;
         }
 
         Kind (String lexeme) {
@@ -106,14 +116,16 @@ public class Token {
             return defaultLexeme != null;
         }
 
+        public static Kind fromLexeme (String lexeme) {
+            return BY_LEXEME.get(lexeme);
+        }
+
         public String getLexeme(){
             return this.defaultLexeme;
         }
-        // OPTIONAL: convenience function - boolean matches (String lexeme)
-        //           to report whether a Token.Kind has the given lexeme
-        //           may be useful
-        public boolean matches (String lexeme) {
-            return this.defaultLexeme.equals(lexeme);
+
+        public static boolean matches (String lexeme) {
+            return fromLexeme(lexeme) != null;
         }
 
     }
@@ -123,28 +135,17 @@ public class Token {
     Kind kind;  // package-private
     private String lexeme = "";
 
-
-    // TODO: implement remaining factory functions for handling special cases (EOF below)
-
+    // functions for handling special cases (EOF below)
     public static Token EOF (int lineNum, int charPos) {
         Token token = new Token(lineNum, charPos);
         token.kind = Kind.EOF;
         token.lexeme = "//<-EOF->//";
         return token;
     }
-    
-    public static Token ERROR (String lexeme, int lineNum, int charPos) {
-        Token token = new Token(lineNum, charPos);
-        token.kind = Kind.ERROR;
-        token.lexeme = lexeme;
-        return token;
-    }
 
-    public static Token IDENT (String lexeme, int lineNum, int charPos) {
-        Token token = new Token(lineNum, charPos);
-        token.kind = Kind.IDENT;
-        token.lexeme = lexeme;
-        return token;
+    // ints
+    public static Token INT_VAL (int value, int lineNum, int charPos) {
+        return INT_VAL(String.valueOf(value), lineNum, charPos);
     }
 
     public static Token INT_VAL (String lexeme, int lineNum, int charPos) {
@@ -153,45 +154,46 @@ public class Token {
         token.lexeme = lexeme;
         return token;
     }
-    
+
+    // floats
+    public static Token FLOAT_VAL (float value, int lineNum, int charPos) {
+        return FLOAT_VAL(String.valueOf(value), lineNum, charPos);
+    }
+
     public static Token FLOAT_VAL (String lexeme, int lineNum, int charPos) {
         Token token = new Token(lineNum, charPos);
         token.kind = Kind.FLOAT_VAL;
         token.lexeme = lexeme;
         return token;
     }
+    
+    public static Token IDENT (String value, int lineNum, int charPos) {
+        Token token = new Token(lineNum, charPos);
+        token.kind = Kind.IDENT;
+        token.lexeme = value;
+        return token;
+    }
 
+    public static Token ERROR (String value, int lineNum, int charPos) {
+        Token token = new Token(lineNum, charPos);
+        token.kind = Kind.ERROR;
+        token.lexeme = value;
+        return token;
+    }
+
+    // generic constructors
     private Token (int lineNum, int charPos) {
         this.lineNum = lineNum;
-        this.charPos = charPos;
-
-        // no lexeme provide, signal error
-        this.kind = Kind.ERROR;
+        this.charPos = charPos;        
+        this.kind = Kind.ERROR; // no lexeme provide, signal error
         this.lexeme = "No Lexeme Given";
     }
 
     public Token (String lexeme, int lineNum, int charPos) {
         this.lineNum = lineNum;
         this.charPos = charPos;
-        
-        // TODO: based on the given lexeme determine and set the actual kind
         this.lexeme = lexeme;
-
-        // clear the kind
-        this.kind = null;
-        for (Kind k : Kind.values()) {
-            if (k.matches(lexeme)) {
-                this.kind = k;
-                break;
-            }
-        }
-
-        // If no match was fonud, use IDENT
-        if (this.kind == null) {
-            this.kind = Kind.IDENT;
-        }
-     
-        // System.out.println("TK lex: <"+lexeme+"> lineNum: "+lineNum+" charPos: "+charPos);
+        this.kind = Kind.fromLexeme(lexeme);
     }
 
     public int lineNumber () {
@@ -213,9 +215,6 @@ public class Token {
     public boolean is (Token.Kind kind) {
         return this.kind.equals(kind);
     } 
-
-    // OPTIONAL: add any additional helper or convenience methods
-    //           that you find make for a cleaner design
 
     @Override
     public String toString () {
