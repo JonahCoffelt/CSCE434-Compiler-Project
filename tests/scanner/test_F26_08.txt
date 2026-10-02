@@ -1,0 +1,20 @@
+// Remaining keywords, punctuation, and bool literals
+main
+void
+bool flag;
+function foo ( int a , float b ) : int
+{
+  if ( not true ) then
+    call bar ( false ) ;
+  else
+    return x [ 0 ] ;
+  fi ;
+  while ( y ) do
+    z ;
+  od ;
+  repeat
+    w ;
+  until ( q ) ;
+}
+{ }
+.

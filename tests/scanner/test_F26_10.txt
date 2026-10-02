@@ -1,0 +1,6 @@
+// Comments are whitespace. Space inside /* or // is not a comment.
+a/* ignored */b
+c// ignored
+d
+/ *
+/* first closer ends it */ leftover */

@@ -1,0 +1,40 @@
+// All assignOps and statement-level unaryOps from the grammar
+
+main
+
+int a, b;
+float f;
+bool flag;
+
+{
+	a = 10;
+	b = 2;
+	f = 3.5;
+	flag = false;
+
+	a += b;
+	a -= 1;
+	a *= 2;
+	a /= b;
+	a %= 3;
+	a ^= 2;
+
+	f += 1.0;
+	f -= 0.5;
+	f *= 2.0;
+	f /= 2.0;
+	f %= 2.0;
+	f ^= 1.0;
+
+	a++;
+	a--;
+	b++;
+	b--;
+
+	flag = a != b and a < b or a >= b;
+	flag = not flag;
+
+	call printInt(a);
+	call printFloat(f);
+	call println();
+}.

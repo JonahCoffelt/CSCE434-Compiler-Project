@@ -1,0 +1,30 @@
+// Array param types: paramType = type { "[" "]" }
+// Also block comments and nested designators
+
+main
+
+int[5] src;
+int[5] dst;
+int n;
+
+/* block comment should be ignored like whitespace */
+function copyArr(int[] dest, int[] source, int len): void {
+	call arrcpy(dest, source, len);
+	return;
+};
+
+function first(int[] xs): int {
+	return xs[0];
+};
+
+{
+	n = 5;
+	src[0] = 1;
+	src[1] = 2;
+	dst[0] = 0;
+
+	call copyArr(dst, src, n);
+	n = call first(dst);
+	call printInt(n);
+	call println();
+}.

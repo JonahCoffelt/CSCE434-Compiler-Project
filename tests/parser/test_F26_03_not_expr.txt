@@ -1,0 +1,15 @@
+main
+
+int a;
+
+{
+
+a = call readInt();
+
+if (not a % 4 == 0) then // this is not a grammar error: NOT relation[EQ] (left=a%4) (right=0)
+        call printInt(a%2+1) ;
+    else
+        call printInt(not (a%4==0));
+    fi;
+
+}.

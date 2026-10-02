@@ -1,0 +1,10 @@
+// Missing "call" before function invocation used as a statement.
+// Design doc: erroneous function call without "call" starts with ident;
+// parser may error on Assignment (missing assign) or Function Call (missing call).
+
+main
+int x;
+{
+	x = 1;
+	printInt(x);
+}.

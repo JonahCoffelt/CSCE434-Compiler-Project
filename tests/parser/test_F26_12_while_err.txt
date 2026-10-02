@@ -1,0 +1,11 @@
+// whileStat = "while" relation "do" statSeq "od"
+// Missing "od" should be a syntax error
+
+main
+int i;
+{
+	i = 0;
+	while (i < 3) do
+		i++;
+	call printInt(i);
+}.

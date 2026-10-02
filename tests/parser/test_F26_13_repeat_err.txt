@@ -1,0 +1,11 @@
+// repeatStat = "repeat" statSeq "until" relation
+// Missing "until" should be a syntax error
+
+main
+int i;
+{
+	i = 0;
+	repeat
+		i++;
+	call printInt(i);
+}.

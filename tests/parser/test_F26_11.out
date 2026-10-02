@@ -1,0 +1,2 @@
+Error parsing file.
+SyntaxError(9,10)[Expected a token from ASSIGN but got OPEN_PAREN.]

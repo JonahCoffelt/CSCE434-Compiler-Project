@@ -1,0 +1,5 @@
+// '~' is not a RobustaLang token (same class of stray char as '$')
+~
+a~b
+~~10
+x = ~y

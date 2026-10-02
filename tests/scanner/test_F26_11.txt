@@ -1,0 +1,9 @@
+// Maximal munch on operators; '!' is only valid as part of '!='
+===
+<<=
+>>=
+!==
+!x
+< =
++ +
+- -

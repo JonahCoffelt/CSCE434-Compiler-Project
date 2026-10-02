@@ -1,0 +1,7 @@
+// computation must end with "."
+// Missing period after CLOSE_BRACE should be a syntax error
+
+main
+{
+	call println();
+}
