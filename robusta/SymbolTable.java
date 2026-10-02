@@ -1,24 +1,76 @@
 package robusta;
 
+import java.util.HashMap;
+import java.util.ArrayList;
 
 public class SymbolTable {
 
-    // TODO: Create Symbol Table structure
+    private ArrayList<HashMap<String, Symbol>> tables;
 
     public SymbolTable () {
-        throw new RuntimeException("Create Symbol Table and initialize predefined functions");
+        tables = new ArrayList<HashMap<String, Symbol>>();
+
+        // Enter the global scope
+        enter();
+
+        // Add predefined functions
+        insert("readInt");
+        insert("readFloat");
+        insert("readBool");
+        insert("printInt");
+        insert("printFloat");
+        insert("printBool");
+        insert("println");
+    }
+
+    public void enter() {
+        tables.add(new HashMap<String, Symbol>());
+    }
+
+    public void exit() {
+        // Check if there is a scope to exit
+        if (tables.size() == 0) {
+            throw new Error("Attempted to exit the global scope.");
+        }
+
+        // Remove the current scope
+        tables.remove(tables.size() - 1);
     }
 
     // lookup name in SymbolTable
     public Symbol lookup (String name) throws SymbolNotFoundError {
-        throw new RuntimeException("implement lookup variable");
+        
+        // Find the table containing the table 
+        int tableIndex = tables.size() - 1;
+        while (tableIndex >= 0 && !tables.get(tableIndex).containsKey(name)) {
+            tableIndex--;
+        }
+
+        // Check SymbolNotFoundError error
+        if (tableIndex < 0) {
+            throw new SymbolNotFoundError(name);
+        }
+
+        // Return the symbol from correct table
+        HashMap<String, Symbol> table = tables.get(tableIndex);
+        return table.get(name);
     }
 
     // insert name in SymbolTable
     public Symbol insert (String name) throws RedeclarationError {
-        throw new RuntimeException("implement insert variable");
-    }
+       
+        // Get the current table
+        HashMap<String, Symbol> table = tables.get(tables.size() - 1);
+       
+        // Check RedeclarationError error
+        if (table.containsKey(name)) {
+            throw new RedeclarationError(name);
+        }
 
+        // Add the name and return symbol
+        table.put(name, new Symbol(name));
+        return table.get(name);
+    }
 }
 
 class SymbolNotFoundError extends Error {
