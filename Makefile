@@ -16,34 +16,44 @@ TYPES_SOURCES := $(wildcard types/*.java)
 
 SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
 
-# Optional filters: make test ARGS=--parser
-# Or:              make test -- --parser
-ARGS ?=
-TEST_FILTER := $(strip $(filter --parser --scanner,$(ARGS) $(MAKECMDGOALS)))
+# make test | make test parser | make test scanner
+TEST_FILTER := $(strip $(filter parser scanner,$(MAKECMDGOALS)))
+ifeq ($(TEST_FILTER),)
+  RUN_PARSER  := 1
+  RUN_SCANNER := 1
+else
+  RUN_PARSER  := $(if $(filter parser,$(TEST_FILTER)),1,0)
+  RUN_SCANNER := $(if $(filter scanner,$(TEST_FILTER)),1,0)
+endif
 
-.PHONY: all parser run clean test _test_parser _test_scanner --parser --scanner
+.PHONY: all robusta parser scanner run clean test _test_parser _test_scanner
 
 all:
 	javac -cp $(CLI_JAR) $(SOURCES)
 
-parser:
+robusta:
 	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES)
+
+# Compile alone: `make parser`. With `make test parser`, only selects parser tests (no second build).
+parser:
+ifeq ($(filter test,$(MAKECMDGOALS)),)
+	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES)
+else
+	@:
+endif
+
+scanner:
+	@:
 
 run: all
 
 clean:
 	rm -f robusta/*.class ast/*.class types/*.class
 
-test: parser
+test: robusta
 	@fail=0; \
-	run_parser=1; run_scanner=1; \
-	if [ -n "$(TEST_FILTER)" ]; then \
-		run_parser=0; run_scanner=0; \
-		echo "$(TEST_FILTER)" | grep -q -- '--parser' && run_parser=1; \
-		echo "$(TEST_FILTER)" | grep -q -- '--scanner' && run_scanner=1; \
-	fi; \
-	if [ $$run_parser -eq 1 ]; then $(MAKE) -s _test_parser || fail=1; fi; \
-	if [ $$run_scanner -eq 1 ]; then $(MAKE) -s _test_scanner || fail=1; fi; \
+	if [ $(RUN_PARSER) -eq 1 ]; then $(MAKE) -s _test_parser || fail=1; fi; \
+	if [ $(RUN_SCANNER) -eq 1 ]; then $(MAKE) -s _test_scanner || fail=1; fi; \
 	if [ $$fail -eq 1 ]; then \
 		echo "Some tests failed"; \
 		exit 1; \
@@ -96,7 +106,3 @@ _test_scanner:
 		fi; \
 	done; \
 	exit $$fail
-
-# Swallow filter goals when using: make test -- --parser
---parser --scanner:
-	@:
