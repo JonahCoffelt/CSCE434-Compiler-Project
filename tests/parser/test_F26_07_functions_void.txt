@@ -1,0 +1,39 @@
+// void functions, empty params, return with/without expression
+
+main
+
+int x;
+float y;
+bool b;
+
+function noop(): void {
+	return;
+};
+
+function add(int a, int b): int {
+	return a + b;
+};
+
+function setFlag(bool flag): void {
+	if (flag == true) then
+		call println();
+	else
+		return;
+	fi;
+};
+
+function scale(float v, float factor): float {
+	return v * factor;
+};
+
+{
+	x = call add(3, 4);
+	y = call scale(1.5, 2.0);
+	b = true;
+	call setFlag(b);
+	call noop();
+	call printInt(x);
+	call printFloat(y);
+	call printBool(b);
+	call println();
+}.

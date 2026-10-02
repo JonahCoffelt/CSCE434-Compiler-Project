@@ -1,0 +1,12 @@
+// Identifiers: start with a letter, then letters, digits, or underscore.
+// Keywords are reserved only as whole tokens (case-sensitive).
+foo_bar
+A1
+note
+iff
+integer
+android
+True
+readInt
+1abc
+_x

@@ -1,0 +1,9 @@
+// Negative literals require no space between '-' and the first digit.
+// The scanner therefore treats "3-4" as INT(3) INT(-4) (Assignment 2 note).
+3-4
+3 -4
+3- 4
+-12.3
+12.0356
+12.
+.5

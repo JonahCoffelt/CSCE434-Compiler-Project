@@ -1,0 +1,29 @@
+// while / do / od and repeat / until coverage
+
+main
+
+int i, sum;
+bool done;
+
+{
+	i = 0;
+	sum = 0;
+	done = false;
+
+	while (i < 10) do
+		sum += i;
+		i++;
+	od;
+
+	repeat
+		i--;
+		sum -= 1;
+	until (i <= 0);
+
+	if (sum > 0) then
+		done = true;
+	fi;
+
+	call printInt(sum);
+	call println();
+}.

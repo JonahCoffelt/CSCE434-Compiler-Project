@@ -1,0 +1,12 @@
+// Whitespace between identifier-like tokens splits them
+abc def
+// No whitespace required between most tokens
+3+4
+// Whitespace is not allowed inside multi-character operators
+= ==
+/ /
+====
+// Keyword concatenated with following letters is one identifier
+mainif
+// Space after minus: not a negative literal
+- 14

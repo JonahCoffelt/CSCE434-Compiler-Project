@@ -1,0 +1,10 @@
+IDENT	a
+IDENT	b
+IDENT	c
+IDENT	d
+DIV
+MUL
+IDENT	leftover
+MUL
+DIV
+EOF

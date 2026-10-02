@@ -1,0 +1,13 @@
+IDENT	foo_bar
+IDENT	A1
+IDENT	note
+IDENT	iff
+IDENT	integer
+IDENT	android
+IDENT	True
+IDENT	readInt
+INT_VAL	1
+IDENT	abc
+ERROR
+IDENT	x
+EOF

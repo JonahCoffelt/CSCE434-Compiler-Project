@@ -1,0 +1,25 @@
+// Small RobustaLang program: square a number, then count up
+main
+int n, sum;
+float avg;
+bool ok;
+
+function square ( int k ) : int
+{
+  return k * k;
+};
+
+{
+  n = 4;
+  sum = call square(n);
+  avg = 2.5;
+  ok = true;
+  if ( sum > 10 ) then
+    call printInt(sum);
+  else
+    n += 1;
+  fi;
+  while ( n < 10 ) do
+    n++;
+  od;
+}.
