@@ -7,7 +7,7 @@ public class FunctionCall extends Expression implements Statement {
     private final ArgumentList arguments;
 
     public FunctionCall(int lineNum, int charPos, Symbol function, ArgumentList arguments) {
-        super(lineNum, charPos, null, null);
+        super(lineNum, charPos);
         this.function = function;
         this.arguments = arguments;
     }

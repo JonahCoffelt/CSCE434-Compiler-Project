@@ -6,6 +6,10 @@ public class LogicalNot extends UnaryExpression {
 
     public LogicalNot(int lineNum, int charPos, Expression expr, Token operator) {
         super(lineNum, charPos, expr, operator);
+
+        if (operator.kind() != Token.Kind.NOT) {
+            throw new RuntimeException("LogicalNot operator is not NOT: " + operator);
+        }
     }
 
     @Override

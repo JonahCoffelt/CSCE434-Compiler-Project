@@ -4,7 +4,7 @@ public class Dereference extends Expression {
     private final Expression expression;
 
     public Dereference(int lineNum, int charPos, Expression expression) {
-        super(lineNum, charPos, null, null);
+        super(lineNum, charPos);
         this.expression = expression;
     }
 

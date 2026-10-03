@@ -5,7 +5,7 @@ public class ArrayIndex extends Expression {
     private final Expression index;
 
     public ArrayIndex(int lineNum, int charPos, Expression base, Expression index) {
-        super(lineNum, charPos, null, null);
+        super(lineNum, charPos);
         this.index = index;
         this.base = base;
     }

@@ -7,7 +7,7 @@ public class AddressOf extends Expression {
     private final Symbol symbol;
 
     public AddressOf(int lineNum, int charPos, Symbol symbol) {
-        super(lineNum, charPos, null, null);
+        super(lineNum, charPos);
         this.symbol = symbol;
     }
 
