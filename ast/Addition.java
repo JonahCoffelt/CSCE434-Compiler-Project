@@ -1,6 +1,6 @@
 package ast;
 
-public class Addition extends Expression {
+public class Addition extends BinaryExpression {
 
     public Addition(int lineNum, int charPos, Expression lhs, Expression rhs) {
         super(lineNum, charPos, lhs, rhs);

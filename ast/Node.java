@@ -39,6 +39,11 @@ public abstract class Node implements Visitable {
     }
 
     public static Expression newLiteral (Token tok) {
-       throw new RuntimeException("implement newLiteral factory method");     
+        return switch (tok.kind()) {
+            case INT -> new IntegerLiteral(tok.lineNumber(), tok.charPosition(), tok);
+            case FLOAT -> new FloatLiteral(tok.lineNumber(), tok.charPosition(), tok);
+            case BOOL -> new BoolLiteral(tok.lineNumber(), tok.charPosition(), tok);
+            default -> throw new RuntimeException("invalid literal token: " + tok);
+        };
     }
 }

@@ -1,16 +1,11 @@
 package ast;
 
+import robusta.Token;
+
 public class FloatLiteral extends Literal {
 
-    private final float value;
-
-    public FloatLiteral(int lineNum, int charPos, float value) {
-        super(lineNum, charPos);
-        this.value = value;
-    }
-    
-    public float value() {
-        return value;
+    public FloatLiteral(int lineNum, int charPos, Token token) {
+        super(lineNum, charPos, token);
     }
 
     @Override

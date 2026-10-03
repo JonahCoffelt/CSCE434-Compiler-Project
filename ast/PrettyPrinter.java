@@ -1,6 +1,6 @@
 package ast;
 
-// NOTE 
+// NOTE some of the visit functions may be incorrect
 public class PrettyPrinter implements NodeVisitor {
 
     private int depth = 0;
