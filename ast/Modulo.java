@@ -1,9 +1,11 @@
 package ast;
 
+import robusta.Token;
+
 public class Modulo extends BinaryExpression {
 
-    public Modulo(int lineNum, int charPos, Expression lhs, Expression rhs) {
-        super(lineNum, charPos, lhs, rhs);
+    public Modulo(int lineNum, int charPos, Expression lhs, Token operator, Expression rhs) {
+        super(lineNum, charPos, lhs, operator, rhs);
     }
 
     @Override

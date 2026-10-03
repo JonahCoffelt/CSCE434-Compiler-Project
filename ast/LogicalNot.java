@@ -1,9 +1,11 @@
 package ast;
 
-public class LogicalNot extends BinaryExpression {
+import robusta.Token;
 
-    public LogicalNot(int lineNum, int charPos, Expression lhs, Expression rhs) {
-        super(lineNum, charPos, lhs, rhs);
+public class LogicalNot extends UnaryExpression {
+
+    public LogicalNot(int lineNum, int charPos, Expression expr, Token operator) {
+        super(lineNum, charPos, expr, operator);
     }
 
     @Override

@@ -1,9 +1,11 @@
 package ast;
 
+import robusta.Token;
+
 public class Relation extends BinaryExpression {
 
-    public Relation(int lineNum, int charPos, Expression lhs, Expression rhs) {
-        super(lineNum, charPos, lhs, rhs);
+    public Relation(int lineNum, int charPos, Expression lhs, Token operator, Expression rhs) {
+        super(lineNum, charPos, lhs, operator, rhs);
     }
 
     @Override

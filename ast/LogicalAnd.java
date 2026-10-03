@@ -1,9 +1,11 @@
 package ast;
 
+import robusta.Token;
+
 public class LogicalAnd extends BinaryExpression {
 
-    public LogicalAnd(int lineNum, int charPos, Expression lhs, Expression rhs) {
-        super(lineNum, charPos, lhs, rhs);
+    public LogicalAnd(int lineNum, int charPos, Expression lhs, Token operator, Expression rhs) {
+        super(lineNum, charPos, lhs, operator, rhs);
     }
 
     @Override
