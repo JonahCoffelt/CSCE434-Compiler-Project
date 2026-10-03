@@ -1,16 +1,23 @@
 package ast;
 
+import ast.PrettyPrinter;
+
 public class AST {
 
     // TODO: Create AST structure of your choice
-    public AST() {
-        throw new RuntimeException("implement AST");
+    private Computation computation;
+
+    public AST(Computation computation) {
+        this.computation = computation;
     }
 
-    public String printPreOrder(){
-        // For your testing
-        // TODO: Return the pre order traversal of AST. Use "\n" as separator.
-        // Use the enum ASTNonTerminal provided for naming convention.
-        throw new RuntimeException("implement printPreOrder function");
+    public Computation getComputation() {
+        return computation;
+    }
+
+    public String printPreOrder() {
+        PrettyPrinter printer = new PrettyPrinter();
+        computation.accept(printer);
+        return printer.toString();
     }
 }
