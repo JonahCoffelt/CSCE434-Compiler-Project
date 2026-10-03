@@ -9,7 +9,7 @@ public class FloatLiteral extends Literal {
         this.value = value;
     }
     
-    public double value() {
+    public float value() {
         return value;
     }
 
