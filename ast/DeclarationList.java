@@ -1,9 +1,14 @@
 package ast;
 
-public class DeclarationList extends Node implements Iterable<Declaration> {
-    private ArrayList<Declaration> declarations;
+import java.util.ArrayList;
+import java.util.Iterator;
 
-    public DeclarationList(ArrayList<Declaration> declarations) {
+public class DeclarationList extends Node implements Iterable<Declaration> {
+
+    private final ArrayList<Declaration> declarations;
+
+    public DeclarationList(int lineNum, int charPos, ArrayList<Declaration> declarations) {
+        super(lineNum, charPos);
         this.declarations = declarations;
     }
 
@@ -12,7 +17,7 @@ public class DeclarationList extends Node implements Iterable<Declaration> {
         return declarations.iterator();
     }
 
-    public void empty() {
+    public boolean empty() {
         return declarations.isEmpty();
     }
 

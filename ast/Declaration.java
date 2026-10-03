@@ -2,11 +2,11 @@ package ast;
 
 import robusta.Symbol;
 
-public abstract class Declataion extends Node {
+public abstract class Declaration extends Node {
 
     private final Symbol symbol;
 
-    protected Declataion(int lineNum, int charPos, Symbol symbol) {
+    protected Declaration(int lineNum, int charPos, Symbol symbol) {
         super(lineNum, charPos);
         this.symbol = symbol;
     }
