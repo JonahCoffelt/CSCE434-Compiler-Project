@@ -1,11 +1,8 @@
 package ast;
 
-import ast.PrettyPrinter;
-
 public class AST {
 
-    // TODO: Create AST structure of your choice
-    private Computation computation;
+    private final Computation computation;
 
     public AST(Computation computation) {
         this.computation = computation;

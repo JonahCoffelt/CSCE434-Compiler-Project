@@ -1,8 +1,10 @@
 package ast;
 
+import robusta.Symbol;
+
 public class FunctionCall extends Statement {
-    private Symbol function;
-    private ArgumentList arguments;
+    private final Symbol function;
+    private final ArgumentList arguments;
 
     public FunctionCall(int lineNum, int charPos, Symbol function, ArgumentList arguments) {
         super(lineNum, charPos);

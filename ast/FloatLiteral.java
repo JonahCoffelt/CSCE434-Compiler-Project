@@ -1,18 +1,16 @@
 package ast;
 
-import robusta.Symbol;
-
 public class FloatLiteral extends Expression {
 
-    private final Symbol symbol;
+    private final float value;
 
-    public FloatLiteral(int lineNum, int charPos, Symbol symbol) {
+    public FloatLiteral(int lineNum, int charPos, float value) {
         super(lineNum, charPos, null, null);
-        this.symbol = symbol;
+        this.value = value;
     }
     
-    public Symbol symbol() {
-        return symbol;
+    public double value() {
+        return value;
     }
 
     @Override

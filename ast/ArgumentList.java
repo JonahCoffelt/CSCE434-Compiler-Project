@@ -1,7 +1,10 @@
 package ast;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+
 public class ArgumentList extends Node implements Iterable<Expression> {
-    private ArrayList<Expression> arguments;
+    private final ArrayList<Expression> arguments;
 
     public ArgumentList(int lineNum, int charPos, ArrayList<Expression> arguments) {
         super(lineNum, charPos);

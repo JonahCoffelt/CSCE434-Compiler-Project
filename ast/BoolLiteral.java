@@ -1,18 +1,16 @@
 package ast;
 
-import robusta.Symbol;
-
 public class BoolLiteral extends Expression {
 
-    private final Symbol symbol;
+    private final boolean value;
 
-    public BoolLiteral(int lineNum, int charPos, Symbol symbol) {
+    public BoolLiteral(int lineNum, int charPos, boolean value) {
         super(lineNum, charPos, null, null);
-        this.symbol = symbol;
+        this.value = value;
     }
 
-    public Symbol symbol() {
-        return symbol;
+    public boolean value() {
+        return value;
     }
 
     @Override
