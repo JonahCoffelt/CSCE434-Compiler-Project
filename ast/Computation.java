@@ -9,8 +9,14 @@ public class Computation extends Node {
     private DeclarationList funcs;
     private StatementSequence mainSeq;
 
-    public Computation(int lineNum, int charPos, Symbol main, DeclarationList vars, DeclarationList funcs,
-            StatementSequence mainSeq) {
+    public Computation(
+        int lineNum, 
+        int charPos, 
+        Symbol main, 
+        DeclarationList vars, 
+        DeclarationList funcs,
+        StatementSequence mainSeq
+    ) {
         super(lineNum, charPos);
         this.main = main;
         this.vars = vars;

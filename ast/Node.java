@@ -4,8 +4,8 @@ import robusta.Token;
 
 public abstract class Node implements Visitable {
 
-    private int lineNum;
-    private int charPos;
+    private final int lineNum;
+    private final int charPos;
 
     protected Node (int lineNum, int charPos) {
         this.lineNum = lineNum;
