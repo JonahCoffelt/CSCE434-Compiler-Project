@@ -1,6 +1,6 @@
 package ast;
 
-public class Division extends Expression {
+public class Division extends BinaryExpression {
 
     public Division(int lineNum, int charPos, Expression lhs, Expression rhs) {
         super(lineNum, charPos, lhs, rhs);

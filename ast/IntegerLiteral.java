@@ -1,11 +1,11 @@
 package ast;
 
-public class IntegerLiteral extends Expression {
+public class IntegerLiteral extends Literal {
 
     private final int value;
 
     public IntegerLiteral(int lineNum, int charPos, int value) {
-        super(lineNum, charPos, null, null);
+        super(lineNum, charPos);
         this.value = value;
     }
 
