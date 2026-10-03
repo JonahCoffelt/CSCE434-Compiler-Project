@@ -1,21 +1,15 @@
 package ast;
 
 public class Dereference extends Expression {
-    private final AddressOf addressOf;
-    private final ArrayIndex arrayIndex;
+    private final Expression expression;
 
-    public Dereference(int lineNum, int charPos, AddressOf addressOf, ArrayIndex arrayIndex) {
+    public Dereference(int lineNum, int charPos, Expression expression) {
         super(lineNum, charPos, null, null);
-        this.addressOf = addressOf;
-        this.arrayIndex = arrayIndex;
+        this.expression = expression;
     }
 
-    public AddressOf addressOf() {
-        return addressOf;
-    }
-
-    public ArrayIndex arrayIndex() {
-        return arrayIndex;
+    public Expression expression() {
+        return expression;
     }
 
     @Override
