@@ -1,204 +1,228 @@
 package ast;
 
-// NOTE some of the visit functions may be incorrect
 public class PrettyPrinter implements NodeVisitor {
 
-    private int depth = 0;
-    private StringBuilder sb = new StringBuilder();
+    private final StringBuilder sb = new StringBuilder();
 
-    private void println (Node n, String message) {
-        String indent = "";
-        for (int i = 0; i < depth; i++) {
-            indent += "  ";
+    private void println(Node n, String message) {
+        if (sb.length() > 0) {
+            sb.append('\n');
         }
-        sb.append(indent + n.getClassInfo() + message + "\n");
+        sb.append(nodeName(n)).append(message);
+    }
+
+    private String nodeName(Node n) {
+        try {
+            return ASTNonTerminal.valueOf(n.getClass().getSimpleName()).toString();
+        } catch (IllegalArgumentException e) {
+            return n.getClassInfo();
+        }
     }
 
     @Override
-    public String toString () {
+    public String toString() {
         return sb.toString();
     }
 
     @Override
-    public void visit (BoolLiteral node) {
-        println(node, "[" + node.value() + "]");
+    public void visit(BoolLiteral node) {
+        println(node, "[" + node.token().lexeme() + "]");
     }
 
     @Override
-    public void visit (IntegerLiteral node) {
-        println(node, "[" + node.value() + "]");
+    public void visit(IntegerLiteral node) {
+        println(node, "[" + node.token().lexeme() + "]");
     }
 
     @Override
-    public void visit (FloatLiteral node) {
-        println(node, "[" + node.value() + "]");
+    public void visit(FloatLiteral node) {
+        println(node, "[" + node.token().lexeme() + "]");
     }
 
-    // @Override
-    // public void visit (AddressOf node) {
-    //     println(node, "[" + node.symbol() + "]");
-    // }
-
-    // @Override
-    // public void visit (ArrayIndex node) {
-    //     println(node, "[" + node.symbol() + "]");
-    // }
-
-    // @Override
-    // public void visit (Dereference node) {
-    //     println(node, "[" + node.symbol() + "]");
-    // }
+    @Override
+    public void visit(AddressOf node) {
+        println(node, "[" + node.symbol() + "]");
+    }
 
     @Override
-    public void visit (LogicalNot node) {
+    public void visit(ArrayIndex node) {
         println(node, "");
-        depth++;
+        node.base().accept(this);
+        node.index().accept(this);
+    }
+
+    @Override
+    public void visit(Dereference node) {
+        println(node, "");
+        node.expression().accept(this);
+    }
+
+    @Override
+    public void visit(LogicalNot node) {
+        println(node, "");
+        node.expr().accept(this);
+    }
+
+    @Override
+    public void visit(Power node) {
+        println(node, "");
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (Power node) {
+    public void visit(Multiplication node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (Multiplication node) {
+    public void visit(Division node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (Division node) {
+    public void visit(Modulo node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (Modulo node) {
+    public void visit(LogicalAnd node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (LogicalAnd node) {
+    public void visit(Addition node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (Addition node) {
+    public void visit(Subtraction node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (Subtraction node) {
+    public void visit(LogicalOr node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (LogicalOr node) {
-        println(node, "");
-        depth++;
+    public void visit(Relation node) {
+        println(node, "[" + node.operator().lexeme() + "]");
         node.lhs().accept(this);
         node.rhs().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (Relation node) {
+    public void visit(Assignment node) {
         println(node, "");
-        depth++;
         node.lhs().accept(this);
-        node.rhs().accept(this);
-        depth--;
+        if (node.rhs() != null) {
+            node.rhs().accept(this);
+        }
     }
 
     @Override
-    public void visit (Assignment node) {
+    public void visit(ArgumentList node) {
         println(node, "");
-        depth++;
-        node.lhs().accept(this);
-        node.rhs().accept(this);
-        depth--;
-    }
-
-    @Override
-    public void visit (ArgumentList node) {
-        println(node, "");
-        depth++;
         for (Expression e : node) {
             e.accept(this);
         }
-        depth--;
     }
 
     @Override
-    public void visit (StatementSequence node) {
+    public void visit(StatementSequence node) {
         println(node, "");
-        depth++;
         for (Statement s : node) {
             s.accept(this);
         }
-        depth--;
     }
 
     @Override
-    public void visit (VariableDeclaration node) {
+    public void visit(VariableDeclaration node) {
         println(node, "[" + node.symbol() + "]");
     }
 
     @Override
-    public void visit (FunctionDeclaration node) {
+    public void visit(FunctionDeclaration node) {
         println(node, "[" + node.symbol() + "]");
-        depth++;
         node.body().accept(this);
-        depth--;
     }
 
     @Override
-    public void visit (DeclarationList node) {
-        if (node.empty()) return;
+    public void visit(DeclarationList node) {
+        if (node.empty()) {
+            return;
+        }
         println(node, "");
-        depth++;
         for (Declaration d : node) {
             d.accept(this);
         }
-        depth--;
     }
 
     @Override
-    public void visit (Computation node) {
+    public void visit(FunctionBody node) {
+        println(node, "");
+        node.declarations().accept(this);
+        node.statements().accept(this);
+    }
+
+    @Override
+    public void visit(FunctionCall node) {
+        println(node, "[" + node.function() + "]");
+        node.arguments().accept(this);
+    }
+
+    @Override
+    public void visit(IfStatement node) {
+        println(node, "");
+        node.expression().accept(this);
+        node.statementSequence().accept(this);
+        if (node.elseStatementSequence() != null) {
+            node.elseStatementSequence().accept(this);
+        }
+    }
+
+    @Override
+    public void visit(WhileStatement node) {
+        println(node, "");
+        node.condition().accept(this);
+        node.body().accept(this);
+    }
+
+    @Override
+    public void visit(RepeatStatement node) {
+        println(node, "");
+        node.condition().accept(this);
+        node.body().accept(this);
+    }
+
+    @Override
+    public void visit(ReturnStatement node) {
+        println(node, "");
+        if (node.expression() != null) {
+            node.expression().accept(this);
+        }
+    }
+
+    @Override
+    public void visit(Computation node) {
         println(node, "[" + node.main() + "]");
-        depth++;
         node.variables().accept(this);
         node.functions().accept(this);
         node.mainStatementSequence().accept(this);
-        depth--;
     }
 }

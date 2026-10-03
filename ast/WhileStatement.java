@@ -10,11 +10,11 @@ public class WhileStatement extends Node implements Statement {
         this.body = body;
     }
 
-    public Expression getCondition() {
+    public Expression condition() {
         return condition;
     }
 
-    public StatementSequence getBody() {
+    public StatementSequence body() {
         return body;
     }
 
