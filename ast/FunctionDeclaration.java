@@ -2,7 +2,7 @@ package ast;
 
 import robusta.Symbol;
 
-public class FunctionDeclaration extends Declataion {
+public class FunctionDeclaration extends Declaration {
 
     private final FunctionBody body;
 
