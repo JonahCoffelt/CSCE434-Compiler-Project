@@ -1,5 +1,13 @@
 package ast;
 
-public class Division extends Node {
+public class Division extends Expression {
 
+    public Division(int lineNum, int charPos, Expression lhs, Expression rhs) {
+        super(lineNum, charPos, lhs, rhs);
+    }
+
+    @Override
+    public void accept(NodeVisitor visitor) {
+        visitor.visit(this);
+    }
 }
