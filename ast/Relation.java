@@ -1,6 +1,6 @@
 package ast;
 
-public class Relation extends Expression {
+public class Relation extends BinaryExpression {
 
     public Relation(int lineNum, int charPos, Expression lhs, Expression rhs) {
         super(lineNum, charPos, lhs, rhs);

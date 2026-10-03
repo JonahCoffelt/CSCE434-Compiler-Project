@@ -1,6 +1,6 @@
 package ast;
 
-public class Power extends Expression {
+public class Power extends BinaryExpression {
 
     public Power(int lineNum, int charPos, Expression lhs, Expression rhs) {
         super(lineNum, charPos, lhs, rhs);

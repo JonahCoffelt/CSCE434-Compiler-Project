@@ -1,5 +1,6 @@
 package ast;
 
+// NOTE 
 public class PrettyPrinter implements NodeVisitor {
 
     private int depth = 0;
@@ -16,6 +17,145 @@ public class PrettyPrinter implements NodeVisitor {
     @Override
     public String toString () {
         return sb.toString();
+    }
+
+    @Override
+    public void visit (BoolLiteral node) {
+        println(node, "[" + node.value() + "]");
+    }
+
+    @Override
+    public void visit (IntegerLiteral node) {
+        println(node, "[" + node.value() + "]");
+    }
+
+    @Override
+    public void visit (FloatLiteral node) {
+        println(node, "[" + node.value() + "]");
+    }
+
+    // @Override
+    // public void visit (AddressOf node) {
+    //     println(node, "[" + node.symbol() + "]");
+    // }
+
+    // @Override
+    // public void visit (ArrayIndex node) {
+    //     println(node, "[" + node.symbol() + "]");
+    // }
+
+    // @Override
+    // public void visit (Dereference node) {
+    //     println(node, "[" + node.symbol() + "]");
+    // }
+
+    @Override
+    public void visit (LogicalNot node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Power node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Multiplication node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Division node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Modulo node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (LogicalAnd node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Addition node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Subtraction node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (LogicalOr node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Relation node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (Assignment node) {
+        println(node, "");
+        depth++;
+        node.lhs().accept(this);
+        node.rhs().accept(this);
+        depth--;
+    }
+
+    @Override
+    public void visit (ArgumentList node) {
+        println(node, "");
+        depth++;
+        for (Expression e : node) {
+            e.accept(this);
+        }
+        depth--;
     }
 
     @Override

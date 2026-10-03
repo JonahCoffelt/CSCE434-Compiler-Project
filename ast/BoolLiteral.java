@@ -1,11 +1,11 @@
 package ast;
 
-public class BoolLiteral extends Expression {
+public class BoolLiteral extends Literal {
 
     private final boolean value;
 
     public BoolLiteral(int lineNum, int charPos, boolean value) {
-        super(lineNum, charPos, null, null);
+        super(lineNum, charPos);
         this.value = value;
     }
 
