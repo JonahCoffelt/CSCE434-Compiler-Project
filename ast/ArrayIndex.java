@@ -1,21 +1,21 @@
 package ast;
 
 public class ArrayIndex extends Expression {
+    private final Expression base;
     private final Expression index;
-    private final AddressOf addressOf;
 
-    public ArrayIndex(int lineNum, int charPos, Expression index, AddressOf addressOf) {
+    public ArrayIndex(int lineNum, int charPos, Expression base, Expression index) {
         super(lineNum, charPos, null, null);
         this.index = index;
-        this.addressOf = addressOf;
+        this.base = base;
     }
 
     public Expression index() {
         return index;
     }
 
-    public AddressOf addressOf() {
-        return addressOf;
+    public Expression base() {
+        return base;
     }
 
     @Override
