@@ -4,10 +4,10 @@ import robusta.Symbol;
 
 public class Computation extends Node {
 
-    private Symbol main;
-    private DeclarationList vars;
-    private DeclarationList funcs;
-    private StatementSequence mainSeq;
+    private final Symbol main;
+    private final DeclarationList vars;
+    private final DeclarationList funcs;
+    private final StatementSequence mainSeq;
 
     public Computation(
         int lineNum, 
