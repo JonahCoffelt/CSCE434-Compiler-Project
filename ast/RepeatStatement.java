@@ -1,6 +1,6 @@
 package ast;
 
-public class RepeatStatement extends Statement {
+public class RepeatStatement extends Node implements Statement {
 
     private final Expression expression;
     private final StatementSequence statementSequence;

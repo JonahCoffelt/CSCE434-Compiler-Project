@@ -1,6 +1,6 @@
 package ast;
 
-public class ReturnStatement extends Statement {
+public class ReturnStatement extends Node implements Statement {
 
     private final Expression expression;
     

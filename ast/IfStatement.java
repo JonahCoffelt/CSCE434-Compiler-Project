@@ -1,6 +1,6 @@
 package ast;
 
-public class IfStatement extends Statement {
+public class IfStatement extends Node implements Statement {
 
     private final Expression expression;
     private final StatementSequence statementSequence;

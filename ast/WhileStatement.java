@@ -1,6 +1,6 @@
 package ast;
 
-public class WhileStatement extends Statement {
+public class WhileStatement extends Node implements Statement {
     private Expression condition;
     private StatementSequence body;
 
