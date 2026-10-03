@@ -1,16 +1,11 @@
 package ast;
 
+import robusta.Token;
+
 public class IntegerLiteral extends Literal {
 
-    private final int value;
-
-    public IntegerLiteral(int lineNum, int charPos, int value) {
-        super(lineNum, charPos);
-        this.value = value;
-    }
-
-    public int value() {
-        return value;
+    public IntegerLiteral(int lineNum, int charPos, Token token) {
+        super(lineNum, charPos, token);
     }
 
     @Override
