@@ -2,21 +2,21 @@ package ast;
 
 import robusta.Symbol;
 
-public class FunctionCall extends Statement {
+public class FunctionCall extends Expression implements Statement {
     private final Symbol function;
     private final ArgumentList arguments;
 
     public FunctionCall(int lineNum, int charPos, Symbol function, ArgumentList arguments) {
-        super(lineNum, charPos);
+        super(lineNum, charPos, null, null);
         this.function = function;
         this.arguments = arguments;
     }
 
-    public Symbol getFunction() {
+    public Symbol function() {
         return function;
     }
 
-    public ArgumentList getArguments() {
+    public ArgumentList arguments() {
         return arguments;
     }
 

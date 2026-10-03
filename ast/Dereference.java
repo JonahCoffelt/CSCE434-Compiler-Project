@@ -1,17 +1,21 @@
 package ast;
 
-import robusta.Symbol;
-
 public class Dereference extends Expression {
-    private final Symbol symbol;
+    private final AddressOf addressOf;
+    private final ArrayIndex arrayIndex;
 
-    public Dereference(int lineNum, int charPos, Symbol symbol) {
+    public Dereference(int lineNum, int charPos, AddressOf addressOf, ArrayIndex arrayIndex) {
         super(lineNum, charPos, null, null);
-        this.symbol = symbol;
+        this.addressOf = addressOf;
+        this.arrayIndex = arrayIndex;
     }
 
-    public Symbol symbol() {
-        return symbol;
+    public AddressOf addressOf() {
+        return addressOf;
+    }
+
+    public ArrayIndex arrayIndex() {
+        return arrayIndex;
     }
 
     @Override
