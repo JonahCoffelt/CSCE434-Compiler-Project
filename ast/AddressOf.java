@@ -1,5 +1,22 @@
 package ast;
 
-public class AddressOf extends Node {
+import robusta.Symbol;
 
+public class AddressOf extends Expression {
+
+    private final Symbol symbol;
+
+    public AddressOf(int lineNum, int charPos, Symbol symbol) {
+        super(lineNum, charPos, null, null);
+        this.symbol = symbol;
+    }
+
+    public Symbol symbol() {
+        return symbol;
+    }
+
+    @Override
+    public void accept(NodeVisitor visitor) {
+        visitor.visit(this);
+    }
 }
