@@ -35,7 +35,7 @@ public class PrettyPrinter implements NodeVisitor {
 
     @Override
     public void visit (FunctionDeclaration node) {
-        println(node, "[" + node.function() + "]");
+        println(node, "[" + node.symbol() + "]");
         depth++;
         node.body().accept(this);
         depth--;
