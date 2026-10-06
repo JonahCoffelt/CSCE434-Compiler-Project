@@ -2,21 +2,21 @@ package ast;
 
 public class RepeatStatement extends Node implements Statement {
 
-    private final Expression expression;
-    private final StatementSequence statementSequence;
+    private final Expression condition;
+    private final StatementSequence body;
 
-    public RepeatStatement(int lineNum, int charPos, Expression expression, StatementSequence statementSequence) {
+    public RepeatStatement(int lineNum, int charPos, Expression condition, StatementSequence body) {
         super(lineNum, charPos);
-        this.expression = expression;
-        this.statementSequence = statementSequence;
+        this.condition = condition;
+        this.body = body;
     }
 
-    public Expression expression() {
-        return expression;
+    public Expression condition() {
+        return condition;
     }
 
-    public StatementSequence statementSequence() {
-        return statementSequence;
+    public StatementSequence body() {
+        return body;
     }
 
     @Override
