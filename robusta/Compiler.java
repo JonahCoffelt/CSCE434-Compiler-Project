@@ -222,6 +222,256 @@ public class Compiler {
 
     // TODO: copy remaining grammar rules from Compiler and make edits to build ast
 
+    private void powOp () {
+        matchNonTerminal(NonTerminal.POW_OP);
+    }
+    private void mulOp () {
+        matchNonTerminal(NonTerminal.MUL_OP);
+    }
+    private void addOp () {
+        matchNonTerminal(NonTerminal.ADD_OP);
+    }
+    private void relOp () {
+        matchNonTerminal(NonTerminal.REL_OP);
+    }
+    private void assignOp () {
+        matchNonTerminal(NonTerminal.ASSIGN_OP);
+    }
+    private void unaryOp () {
+        matchNonTerminal(NonTerminal.UNARY_OP);
+    }
+
+    private void type () {
+        matchNonTerminal(NonTerminal.TYPE);
+    }
+
+    private void designator () {
+        expect(Token.Kind.IDENT);
+        while (have(Token.Kind.OPEN_BRACKET)) {
+            expect(Token.Kind.OPEN_BRACKET);
+            relExpr();
+            expect(Token.Kind.CLOSE_BRACKET);
+        }
+    }
+
+    private void groupExpr () {
+        if (have(NonTerminal.LITERAL)) {
+            literal();
+        } else if (have(NonTerminal.DESIGNATOR)) {
+            designator();
+        } else if (have(Token.Kind.NOT)) {
+            expect(Token.Kind.NOT);
+            relExpr();
+        } else if (have(NonTerminal.RELATION)) {
+            relation();
+        } else if (have(NonTerminal.FUNC_CALL)) {
+            funcCall();
+        } else {
+            String errorMessage = reportSyntaxError(NonTerminal.GROUP_EXPR);
+            throw new QuitParseException(errorMessage);
+        }
+    }
+    private void powExpr () {
+        groupExpr();
+        while (have(NonTerminal.POW_OP)) {
+            powOp();
+            groupExpr();
+        }
+    }
+    private void mulExpr () {
+        powExpr();
+        while (have(NonTerminal.MUL_OP)) {
+            mulOp();
+            powExpr();
+        }
+    }
+    private void addExpr () {
+        mulExpr();
+        while (have(NonTerminal.ADD_OP)) {
+            addOp();
+            mulExpr();
+        }
+    }
+    private void relExpr () {
+        addExpr();
+        while (have(NonTerminal.REL_OP)) {
+            relOp();
+            addExpr();
+        }
+    }
+
+    private void relation () {
+        expect(Token.Kind.OPEN_PAREN);
+        relExpr();
+        expect(Token.Kind.CLOSE_PAREN);
+    }
+
+    private void assign () {
+        designator();
+        if (have(NonTerminal.ASSIGN_OP)) {
+            assignOp();
+            relExpr();
+        } else if (have(NonTerminal.UNARY_OP)) {
+            unaryOp();
+        } else {
+            String errorMessage = reportSyntaxError(NonTerminal.ASSIGN);
+            throw new QuitParseException(errorMessage);
+        }
+    }
+    private void funcCall () {
+        expect(Token.Kind.CALL);
+        expect(Token.Kind.IDENT);
+        expect(Token.Kind.OPEN_PAREN);
+        if (have(NonTerminal.REL_EXPR)) {
+            relExpr();
+            while (have(Token.Kind.COMMA)) {
+                expect(Token.Kind.COMMA);
+                relExpr();
+            }
+        }
+        expect(Token.Kind.CLOSE_PAREN);
+    }
+    private void ifStat () {
+        expect(Token.Kind.IF);
+        relation();
+        expect(Token.Kind.THEN);
+        statSeq();
+        if (have(Token.Kind.ELSE)) {
+            expect(Token.Kind.ELSE);
+            statSeq();
+        }
+        expect(Token.Kind.FI);
+    }
+    private void whileStat () {
+        expect(Token.Kind.WHILE);
+        relation();
+        expect(Token.Kind.DO);
+        statSeq();
+        expect(Token.Kind.OD);
+    }
+    private void repeatStat () {
+        expect(Token.Kind.REPEAT);
+        statSeq();
+        expect(Token.Kind.UNTIL);
+        relation();
+    }
+    private void returnStat () {
+        expect(Token.Kind.RETURN);
+        if (have(NonTerminal.REL_EXPR)) {
+            relExpr();
+        }
+    }
+
+    private void statement () {
+        if (have(NonTerminal.ASSIGN)) {
+            assign();
+        } else if (have(NonTerminal.FUNC_CALL)) {
+            funcCall();
+        } else if (have(NonTerminal.IF_STAT)) {
+            ifStat();
+        } else if (have(NonTerminal.WHILE_STAT)) {
+            whileStat();
+        } else if (have(NonTerminal.REPEAT_STAT)) {
+            repeatStat();
+        } else if (have(NonTerminal.RETURN_STAT)) {
+            returnStat();
+        } else {
+            String errorMessage = reportSyntaxError(NonTerminal.STATEMENT);
+            throw new QuitParseException(errorMessage);
+        }
+    }
+    private void statSeq () {
+        statement();
+        expect(Token.Kind.SEMICOLON);
+        while (have(NonTerminal.STATEMENT)) {
+            statement();
+            expect(Token.Kind.SEMICOLON);
+        }
+    }
+
+    private void typeDecl () {
+        type();
+        while (have(Token.Kind.OPEN_BRACKET)) {
+            expect(Token.Kind.OPEN_BRACKET);
+            expect(Token.Kind.INT_VAL);
+            expect(Token.Kind.CLOSE_BRACKET);
+        }
+    }
+    private void varDecl () {
+        typeDecl();
+        expect(Token.Kind.IDENT);
+        while (have(Token.Kind.COMMA)) {
+            expect(Token.Kind.COMMA);
+            expect(Token.Kind.IDENT);
+        }
+        expect(Token.Kind.SEMICOLON);
+    }
+    private void paramType () {
+        type();
+        while (have(Token.Kind.OPEN_BRACKET)) {
+            expect(Token.Kind.OPEN_BRACKET);
+            expect(Token.Kind.CLOSE_BRACKET);
+        }
+    }
+    private void paramDecl () {
+        paramType();
+        expect(Token.Kind.IDENT);
+    }
+    private void formalParam () {
+        expect(Token.Kind.OPEN_PAREN);
+        if (have(NonTerminal.PARAM_DECL)) {
+            paramDecl();
+            while (have(Token.Kind.COMMA)) {
+                expect(Token.Kind.COMMA);
+                paramDecl();
+            }
+        }
+        expect(Token.Kind.CLOSE_PAREN);
+    }
+    private void funcBody () {
+        expect(Token.Kind.OPEN_BRACE);
+        while (have(NonTerminal.VAR_DECL)) {
+            varDecl();
+        }
+        statSeq();
+        expect(Token.Kind.CLOSE_BRACE);
+        expect(Token.Kind.SEMICOLON);
+    }
+    private void funcDecl () {
+        expect(Token.Kind.FUNC);
+        expect(Token.Kind.IDENT);
+        formalParam();
+        expect(Token.Kind.COLON);
+        if (have(NonTerminal.TYPE)) {
+            type();
+        } else if (have(Token.Kind.VOID)) {
+            expect(Token.Kind.VOID);
+        } else {
+            String errorMessage = reportSyntaxError(NonTerminal.FUNC_DECL);
+            throw new QuitParseException(errorMessage);
+        }
+        funcBody();
+    }
+
+    private void computation () {
+        
+        expect(Token.Kind.MAIN);
+
+        // deal with varDecl
+        while (have(NonTerminal.VAR_DECL)) {
+            varDecl();
+        }
+        // deal with funcDecl
+        while (have(NonTerminal.FUNC_DECL)) {
+            funcDecl();
+        }
+
+        expect(Token.Kind.OPEN_BRACE);
+        statSeq();
+        expect(Token.Kind.CLOSE_BRACE);
+        expect(Token.Kind.PERIOD);       
+    }
+
     // computation	= "main" {varDecl} {funcDecl} "{" statSeq "}" "."
     private Computation computation () {
         throw new RuntimeException("implement all grammar rules to build ast");
