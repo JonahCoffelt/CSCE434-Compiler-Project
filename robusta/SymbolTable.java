@@ -1,39 +1,48 @@
 package robusta;
 
-import java.util.HashMap;
 import java.util.ArrayList;
+import java.util.HashMap;
+import types.*;
 
 public class SymbolTable {
 
-    private ArrayList<HashMap<String, Symbol>> tables;
+    // we use array list for function overloading
+    private final ArrayList<HashMap<String, ArrayList<Symbol>>> tables;
 
     public SymbolTable () {
-        tables = new ArrayList<HashMap<String, Symbol>>();
-
-        // Enter the global scope
+        tables = new ArrayList<>();
         enter();
-
-        // Add predefined functions
-        insert("readInt");
-        insert("readFloat");
-        insert("readBool");
-        insert("printInt");
-        insert("printFloat");
-        insert("printBool");
-        insert("println");
+        initPredefinedFunctions();
     }
 
-    public void enter() {
-        tables.add(new HashMap<String, Symbol>());
+    private void initPredefinedFunctions () {
+        insert(Token.PRE_DEF_IDENT("readInt"), new FuncType(new TypeList(), new IntType()));
+        insert(Token.PRE_DEF_IDENT("readFloat"), new FuncType(new TypeList(), new FloatType()));
+        insert(Token.PRE_DEF_IDENT("readBool"), new FuncType(new TypeList(), new BoolType()));
+
+        TypeList printIntArgs = new TypeList();
+        printIntArgs.append(new IntType());
+        insert(Token.PRE_DEF_IDENT("printInt"), new FuncType(printIntArgs, new VoidType()));
+
+        TypeList printFloatArgs = new TypeList();
+        printFloatArgs.append(new FloatType());
+        insert(Token.PRE_DEF_IDENT("printFloat"), new FuncType(printFloatArgs, new VoidType()));
+
+        TypeList printBoolArgs = new TypeList();
+        printBoolArgs.append(new BoolType());
+        insert(Token.PRE_DEF_IDENT("printBool"), new FuncType(printBoolArgs, new VoidType()));
+
+        insert(Token.PRE_DEF_IDENT("println"), new FuncType(new TypeList(), new VoidType()));
     }
 
-    public void exit() {
-        // Check if there is a scope to exit
-        if (tables.size() == 0) {
+    public void enter () {
+        tables.add(new HashMap<>());
+    }
+
+    public void exit () {
+        if (tables.size() <= 1) {
             throw new Error("Attempted to exit the global scope.");
         }
-
-        // Remove the current scope
         tables.remove(tables.size() - 1);
     }
 
@@ -42,34 +51,50 @@ public class SymbolTable {
         
         // Find the table containing the table 
         int tableIndex = tables.size() - 1;
-        while (tableIndex >= 0 && !tables.get(tableIndex).containsKey(name)) {
+        while (tableIndex >= 0) {
+            ArrayList<Symbol> symbols = tables.get(tableIndex).get(name);
+            if (symbols != null && !symbols.isEmpty()) {
+                return symbols.get(0); // NOTE only return first for now, we may need to expand for overloaded functions
+            }
             tableIndex--;
         }
-
-        // Check SymbolNotFoundError error
-        if (tableIndex < 0) {
-            throw new SymbolNotFoundError(name);
-        }
-
-        // Return the symbol from correct table
-        HashMap<String, Symbol> table = tables.get(tableIndex);
-        return table.get(name);
+        throw new SymbolNotFoundError(name);
     }
 
     // insert name in SymbolTable
-    public Symbol insert (String name) throws RedeclarationError {
-       
-        // Get the current table
-        HashMap<String, Symbol> table = tables.get(tables.size() - 1);
-       
-        // Check RedeclarationError error
-        if (table.containsKey(name)) {
-            throw new RedeclarationError(name);
+    public Symbol insert (Token token, Type type) throws RedeclarationError {
+        HashMap<String, ArrayList<Symbol>> table = tables.get(tables.size() - 1);
+        ArrayList<Symbol> existing = table.get(token.lexeme());
+
+        if (existing == null) {
+            ArrayList<Symbol> list = new ArrayList<>();
+            Symbol sym = new Symbol(token, type);
+            list.add(sym);
+            table.put(token.lexeme(), list);
+            return sym;
         }
 
-        // Add the name and return symbol
-        table.put(name, new Symbol(name));
-        return table.get(name);
+        // handle function overloading
+        if (type instanceof FuncType newFunc) {
+            boolean anyFunc = false;
+            for (Symbol s : existing) {
+                if (s.type() instanceof FuncType oldFunc) {
+                    anyFunc = true;
+                    if (newFunc.signatureEquivalent(oldFunc)) {
+                        throw new RedeclarationError(token.lexeme());
+                    }
+                }
+            }
+            if (!anyFunc) {
+                throw new RedeclarationError(token.lexeme());
+            }
+            Symbol sym = new Symbol(token, type);
+            existing.add(sym);
+            return sym;
+        }
+
+        // cannot redefine variables
+        throw new RedeclarationError(token.lexeme());
     }
 }
 

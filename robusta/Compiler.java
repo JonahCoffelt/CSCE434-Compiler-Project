@@ -1,35 +1,28 @@
 package robusta;
 
-
+import ast.*;
+import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.io.InputStream;
-
-import ast.AST;
-import ast.Computation;
-
-// robusta imports
-import robusta.Scanner;
-import robusta.Symbol;
-import robusta.Token;
-import robusta.NonTerminal;
+import types.*;
 
 public class Compiler {
 
     // Error Reporting ============================================================
-    private StringBuilder errorBuffer = new StringBuilder();
+    private final StringBuilder errorBuffer = new StringBuilder();
 
     private String reportSyntaxError (NonTerminal nt) {
         String message = "SyntaxError(" + lineNumber() + "," + charPosition() + ")[Expected a token from " + nt.name() + " but got " + currentToken.kind + ".]";
-        errorBuffer.append(message + "\n");
+        errorBuffer.append(message);
+        errorBuffer.append("\n");
         return message;
     }
 
     private String reportSyntaxError (Token.Kind kind) {
         String message = "SyntaxError(" + lineNumber() + "," + charPosition() + ")[Expected " + kind + " but got " + currentToken.kind + ".]";
-        errorBuffer.append(message + "\n");
+        errorBuffer.append(message);
+        errorBuffer.append("\n");
         return message;
     }
 
@@ -57,11 +50,11 @@ public class Compiler {
     }
 
     // Compiler ===================================================================
-    private Scanner scanner;
+    private final Scanner scanner;
     private Token currentToken;
 
     private int numDataRegisters; // available registers are [1..numDataRegisters]
-    private List<Integer> instructions;
+    private final List<Integer> instructions;
 
     // Need to map from IDENT to memory offset
 
@@ -72,9 +65,19 @@ public class Compiler {
         instructions = new ArrayList<>();
     }
 
-    //TODO
-    public ast.AST genAST() {
-        return new ast.AST();
+    public ast.AST genAST () {
+        initSymbolTable();
+        Computation root = null;
+        try {
+            root = computation();
+        }
+        catch (QuitParseException q) {
+            // errors already recorded
+        }
+        if (root == null) {
+            return null;
+        }
+        return new ast.AST(root);
     }
     
     public void interpret(InputStream in) {
@@ -83,9 +86,6 @@ public class Compiler {
             computation();
         }
         catch (QuitParseException q) {
-            // too verbose
-            // errorBuffer.append("SyntaxError(" + lineNumber() + "," + charPosition() + ")");
-            // errorBuffer.append("[Could not complete parsing.]");
         }
     }
 
@@ -96,8 +96,6 @@ public class Compiler {
             return instructions.stream().mapToInt(Integer::intValue).toArray();
         }
         catch (QuitParseException q) {
-            // errorBuffer.append("SyntaxError(" + lineNumber() + "," + charPosition() + ")");
-            // errorBuffer.append("[Could not complete parsing.]");
             return new ArrayList<Integer>().stream().mapToInt(Integer::intValue).toArray();
         }
     }
@@ -106,34 +104,58 @@ public class Compiler {
     private SymbolTable symbolTable;
 
     private void initSymbolTable () {
-        throw new RuntimeException("implement initSymbolTable");
+        symbolTable = new SymbolTable();
     }
 
     private void enterScope () {
-        throw new RuntimeException("implement enterScope");
+        symbolTable.enter();
     }
 
     private void exitScope () {
-        throw new RuntimeException("implement exitScope");
+        symbolTable.exit();
     }
 
     private Symbol tryResolveVariable (Token ident) {
-        //TODO: Try resolving variable, handle SymbolNotFoundError
+        try {
+            return symbolTable.lookup(ident.lexeme());
+        }
+        catch (SymbolNotFoundError e) {
+            reportResolveSymbolError(ident.lexeme(), ident.lineNumber(), ident.charPosition());
+            return new Symbol(ident, new ErrorType("unknown symbol"));
+        }
     }
 
-    private Symbol tryDeclareVariable (Token ident) {
-        //TODO: Try declaring variable, handle RedeclarationError
+    private Symbol tryDeclareVariable (Token ident, Type type) {
+        try {
+            return symbolTable.insert(ident, type);
+        }
+        catch (RedeclarationError e) {
+            reportDeclareSymbolError(ident.lexeme(), ident.lineNumber(), ident.charPosition());
+            return new Symbol(ident, type);
+        }       
+    }
+
+    private Symbol tryDeclareFunction (Token ident, FuncType funcType) {
+        try {
+            return symbolTable.insert(ident, funcType);
+        }
+        catch (RedeclarationError e) {
+            reportDeclareSymbolError(ident.lexeme(), ident.lineNumber(), ident.charPosition());
+            return new Symbol(ident, funcType);
+        }
     }
 
     private String reportResolveSymbolError (String name, int lineNum, int charPos) {
         String message = "ResolveSymbolError(" + lineNum + "," + charPos + ")[Could not find " + name + ".]";
-        errorBuffer.append(message + "\n");
+        errorBuffer.append(message);
+        errorBuffer.append("\n");
         return message;
     }
 
     private String reportDeclareSymbolError (String name, int lineNum, int charPos) {
         String message = "DeclareSymbolError(" + lineNum + "," + charPos + ")[" + name + " already exists.]";
-        errorBuffer.append(message + "\n");
+        errorBuffer.append(message);
+        errorBuffer.append("\n");
         return message;
     }
 
@@ -213,267 +235,379 @@ public class Compiler {
         return expectRetrieve(nt);
     }
 
-    // TODO: copy operators and type grammar rules from Compiler
-
     // literal = integerLit | floatLit
     private Token literal () {
         return matchNonTerminal(NonTerminal.LITERAL);
     }
 
-    // TODO: copy remaining grammar rules from Compiler and make edits to build ast
-
-    private void powOp () {
-        matchNonTerminal(NonTerminal.POW_OP);
-    }
-    private void mulOp () {
-        matchNonTerminal(NonTerminal.MUL_OP);
-    }
-    private void addOp () {
-        matchNonTerminal(NonTerminal.ADD_OP);
-    }
-    private void relOp () {
-        matchNonTerminal(NonTerminal.REL_OP);
-    }
-    private void assignOp () {
-        matchNonTerminal(NonTerminal.ASSIGN_OP);
-    }
-    private void unaryOp () {
-        matchNonTerminal(NonTerminal.UNARY_OP);
+    private Type type () {
+        Token tok = matchNonTerminal(NonTerminal.TYPE);
+        return switch (tok.kind()) {
+            case INT -> new IntType();
+            case FLOAT -> new FloatType();
+            case BOOL -> new BoolType();
+            default -> throw new RuntimeException("invalid type token: " + tok);
+        };
     }
 
-    private void type () {
-        matchNonTerminal(NonTerminal.TYPE);
-    }
 
-    private void designator () {
-        expect(Token.Kind.IDENT);
+    private Type typeDecl () {
+        Type t = type();
+
+        // handle array types
         while (have(Token.Kind.OPEN_BRACKET)) {
             expect(Token.Kind.OPEN_BRACKET);
-            relExpr();
+            Token sizeTok = expectRetrieve(Token.Kind.INT_VAL);
+            int size = Integer.parseInt(sizeTok.lexeme());
             expect(Token.Kind.CLOSE_BRACKET);
+            t = new ArrayType(t, size);
         }
+
+        return t;
     }
 
-    private void groupExpr () {
+    private Type paramType () {
+        Type t = type();
+
+        // handle array types
+        while (have(Token.Kind.OPEN_BRACKET)) {
+            expect(Token.Kind.OPEN_BRACKET);
+            expect(Token.Kind.CLOSE_BRACKET);
+            t = new ArrayType(t, null); // no size 
+        }
+
+        return t;
+    }
+
+    private Symbol paramDecl () {
+        Type t = paramType();
+        Token ident = expectRetrieve(Token.Kind.IDENT);
+        return new Symbol(ident, t);
+    }
+
+    private List<Symbol> formalParam () {
+        expect(Token.Kind.OPEN_PAREN);
+        List<Symbol> params = new ArrayList<>();
+
+        if (have(NonTerminal.PARAM_DECL)) {
+            params.add(paramDecl());
+
+            // multiple params
+            while (have(Token.Kind.COMMA)) {
+                expect(Token.Kind.COMMA);
+                params.add(paramDecl());
+            }
+        }
+        expect(Token.Kind.CLOSE_PAREN);
+        return params;
+    }
+
+    // L-value: address / indexed location (no Dereference)
+    private Expression designatorLValue () {
+        Token ident = expectRetrieve(Token.Kind.IDENT);
+        Symbol sym = tryResolveVariable(ident);
+        Token nameTok = sym.token();
+        Expression expr = new AddressOf(nameTok.lineNumber(), nameTok.charPosition(), sym);
+        while (have(Token.Kind.OPEN_BRACKET)) {
+            expect(Token.Kind.OPEN_BRACKET);
+            Expression index = relExpr();
+            expect(Token.Kind.CLOSE_BRACKET);
+            expr = new ArrayIndex(nameTok.lineNumber(), nameTok.charPosition(), expr, index);
+        }
+        return expr;
+    }
+
+    // R-value use of a designator
+    private Expression designator () {
+        Expression lval = designatorLValue();
+        return new Dereference(lineNumber(), charPosition(), lval);
+    }
+
+    private Expression groupExpr () {
         if (have(NonTerminal.LITERAL)) {
-            literal();
+            return Node.newLiteral(literal());
         } else if (have(NonTerminal.DESIGNATOR)) {
-            designator();
+            return designator();
         } else if (have(Token.Kind.NOT)) {
-            expect(Token.Kind.NOT);
-            relExpr();
+            Token op = expectRetrieve(Token.Kind.NOT);
+            Expression expr = relExpr();
+            return new LogicalNot(op.lineNumber(), op.charPosition(), expr, op);
         } else if (have(NonTerminal.RELATION)) {
-            relation();
+            return relation();
         } else if (have(NonTerminal.FUNC_CALL)) {
-            funcCall();
+            return funcCall();
         } else {
             String errorMessage = reportSyntaxError(NonTerminal.GROUP_EXPR);
             throw new QuitParseException(errorMessage);
         }
     }
-    private void powExpr () {
-        groupExpr();
+
+    private Expression powExpr() {
+        Expression left = groupExpr();
         while (have(NonTerminal.POW_OP)) {
-            powOp();
-            groupExpr();
+            Token op = expectRetrieve(NonTerminal.POW_OP);
+            Expression right = groupExpr();
+            left = Node.newExpression(left, op, right);
         }
+        return left;
     }
-    private void mulExpr () {
-        powExpr();
+
+    private Expression mulExpr () {
+        Expression left = powExpr();
         while (have(NonTerminal.MUL_OP)) {
-            mulOp();
-            powExpr();
+            Token op = expectRetrieve(NonTerminal.MUL_OP);
+            Expression right = powExpr();
+            left = Node.newExpression(left, op, right);
         }
+        return left;
     }
-    private void addExpr () {
-        mulExpr();
+
+    private Expression addExpr () {
+        Expression left = mulExpr();
         while (have(NonTerminal.ADD_OP)) {
-            addOp();
-            mulExpr();
+            Token op = expectRetrieve(NonTerminal.ADD_OP);
+            Expression right = mulExpr();
+            left = Node.newExpression(left, op, right);
         }
+        return left;
     }
-    private void relExpr () {
-        addExpr();
+
+    private Expression relExpr () {
+        Expression left = addExpr();
         while (have(NonTerminal.REL_OP)) {
-            relOp();
-            addExpr();
+            Token op = expectRetrieve(NonTerminal.REL_OP);
+            Expression right = addExpr();
+            left = Node.newExpression(left, op, right);
         }
+        return left;
     }
 
-    private void relation () {
+    private Expression relation () {
         expect(Token.Kind.OPEN_PAREN);
-        relExpr();
+        Expression expr = relExpr();
         expect(Token.Kind.CLOSE_PAREN);
+        return expr;
     }
 
-    private void assign () {
-        designator();
+    private Assignment assign () {
+        int line = lineNumber();
+        int pos = charPosition();
+        Expression lhs = designatorLValue();
+        
         if (have(NonTerminal.ASSIGN_OP)) {
-            assignOp();
-            relExpr();
+            Token op = expectRetrieve(NonTerminal.ASSIGN_OP);
+            Expression rhs = relExpr();
+            return new Assignment(line, pos, lhs, op, rhs);
         } else if (have(NonTerminal.UNARY_OP)) {
-            unaryOp();
+            Token op = expectRetrieve(NonTerminal.UNARY_OP);
+            return new Assignment(line, pos, lhs, op, null);
         } else {
             String errorMessage = reportSyntaxError(NonTerminal.ASSIGN);
             throw new QuitParseException(errorMessage);
         }
     }
-    private void funcCall () {
+    
+    private FunctionCall funcCall () {
+        int line = lineNumber();
+        int pos = charPosition();
         expect(Token.Kind.CALL);
-        expect(Token.Kind.IDENT);
+        Token ident = expectRetrieve(Token.Kind.IDENT);
         expect(Token.Kind.OPEN_PAREN);
+
+        ArgumentList args = new ArgumentList(line, pos);
         if (have(NonTerminal.REL_EXPR)) {
-            relExpr();
+
+            // first argument
+            Expression arg = relExpr();
+            args.addArgument(arg);
+
+            // multiple arguments
             while (have(Token.Kind.COMMA)) {
                 expect(Token.Kind.COMMA);
-                relExpr();
+                arg = relExpr();
+                args.addArgument(arg);
             }
         }
         expect(Token.Kind.CLOSE_PAREN);
-    }
-    private void ifStat () {
-        expect(Token.Kind.IF);
-        relation();
-        expect(Token.Kind.THEN);
-        statSeq();
-        if (have(Token.Kind.ELSE)) {
-            expect(Token.Kind.ELSE);
-            statSeq();
-        }
-        expect(Token.Kind.FI);
-    }
-    private void whileStat () {
-        expect(Token.Kind.WHILE);
-        relation();
-        expect(Token.Kind.DO);
-        statSeq();
-        expect(Token.Kind.OD);
-    }
-    private void repeatStat () {
-        expect(Token.Kind.REPEAT);
-        statSeq();
-        expect(Token.Kind.UNTIL);
-        relation();
-    }
-    private void returnStat () {
-        expect(Token.Kind.RETURN);
-        if (have(NonTerminal.REL_EXPR)) {
-            relExpr();
-        }
+        return new FunctionCall(line, pos, ident, args);
     }
 
-    private void statement () {
+    private IfStatement ifStat () {
+        expect(Token.Kind.IF);
+        Expression condition = relation();
+        expect(Token.Kind.THEN);
+        StatementSequence thenSequence = statSeq();
+
+        StatementSequence elseSequence = null;
+        if (have(Token.Kind.ELSE)) {
+            expect(Token.Kind.ELSE);
+            elseSequence = statSeq();
+        }
+
+        expect(Token.Kind.FI);
+        return new IfStatement(lineNumber(), charPosition(), condition, thenSequence, elseSequence);    
+    }
+
+    private WhileStatement whileStat () {
+        expect(Token.Kind.WHILE);
+        Expression condition = relation();
+        expect(Token.Kind.DO);
+        StatementSequence body = statSeq();
+        expect(Token.Kind.OD);
+        return new WhileStatement(lineNumber(), charPosition(), condition, body);
+    }
+
+    private RepeatStatement repeatStat () {
+        expect(Token.Kind.REPEAT);
+        StatementSequence body = statSeq();
+        expect(Token.Kind.UNTIL);
+        Expression condition = relation();
+        return new RepeatStatement(lineNumber(), charPosition(), condition, body);
+    }
+
+    private ReturnStatement returnStat () {
+        expect(Token.Kind.RETURN);
+        Expression expr = null;
+
+        // non-void return
+        if (have(NonTerminal.REL_EXPR)) {
+            expr = relExpr();
+        }
+        return new ReturnStatement(lineNumber(), charPosition(), expr);
+    }
+
+    private Statement statement () {
         if (have(NonTerminal.ASSIGN)) {
-            assign();
+            return assign();
         } else if (have(NonTerminal.FUNC_CALL)) {
-            funcCall();
+            return funcCall();
         } else if (have(NonTerminal.IF_STAT)) {
-            ifStat();
+            return ifStat();
         } else if (have(NonTerminal.WHILE_STAT)) {
-            whileStat();
+            return whileStat();
         } else if (have(NonTerminal.REPEAT_STAT)) {
-            repeatStat();
+            return repeatStat();
         } else if (have(NonTerminal.RETURN_STAT)) {
-            returnStat();
+            return returnStat();
         } else {
             String errorMessage = reportSyntaxError(NonTerminal.STATEMENT);
             throw new QuitParseException(errorMessage);
         }
     }
-    private void statSeq () {
-        statement();
+
+    private StatementSequence statSeq () {
+        StatementSequence sequence = new StatementSequence(lineNumber(), charPosition());
+
+        // first statement
+        Statement stmt = statement();
+        sequence.addStatement(stmt);
         expect(Token.Kind.SEMICOLON);
+
+        // multiple statements
         while (have(NonTerminal.STATEMENT)) {
-            statement();
+            stmt = statement();
+            sequence.addStatement(stmt);
             expect(Token.Kind.SEMICOLON);
         }
+
+        return sequence;
     }
 
-    private void typeDecl () {
-        type();
-        while (have(Token.Kind.OPEN_BRACKET)) {
-            expect(Token.Kind.OPEN_BRACKET);
-            expect(Token.Kind.INT_VAL);
-            expect(Token.Kind.CLOSE_BRACKET);
-        }
-    }
-    private void varDecl () {
-        typeDecl();
-        expect(Token.Kind.IDENT);
+    private DeclarationList varDecl () {
+        DeclarationList list = new DeclarationList(lineNumber(), charPosition());
+
+        // first variable declaration
+        Type type = typeDecl();
+        Token ident = expectRetrieve(Token.Kind.IDENT);
+        Symbol symbol = tryDeclareVariable(ident, type);
+        list.addDeclaration(new VariableDeclaration(symbol));
+
+        // multiple variable declarations
         while (have(Token.Kind.COMMA)) {
             expect(Token.Kind.COMMA);
-            expect(Token.Kind.IDENT);
+            ident = expectRetrieve(Token.Kind.IDENT);
+            symbol = tryDeclareVariable(ident, type);
+            list.addDeclaration(new VariableDeclaration(symbol));
         }
+
         expect(Token.Kind.SEMICOLON);
+        return list;
     }
-    private void paramType () {
-        type();
-        while (have(Token.Kind.OPEN_BRACKET)) {
-            expect(Token.Kind.OPEN_BRACKET);
-            expect(Token.Kind.CLOSE_BRACKET);
-        }
-    }
-    private void paramDecl () {
-        paramType();
-        expect(Token.Kind.IDENT);
-    }
-    private void formalParam () {
-        expect(Token.Kind.OPEN_PAREN);
-        if (have(NonTerminal.PARAM_DECL)) {
-            paramDecl();
-            while (have(Token.Kind.COMMA)) {
-                expect(Token.Kind.COMMA);
-                paramDecl();
-            }
-        }
-        expect(Token.Kind.CLOSE_PAREN);
-    }
-    private void funcBody () {
+    
+    private FunctionBody funcBody (List<Symbol> params) {
         expect(Token.Kind.OPEN_BRACE);
-        while (have(NonTerminal.VAR_DECL)) {
-            varDecl();
+        enterScope();
+
+        for (Symbol p : params) {
+            tryDeclareVariable(p.token(), p.type());
         }
-        statSeq();
+
+        DeclarationList varDecls = new DeclarationList(lineNumber(), charPosition());
+        while (have(NonTerminal.VAR_DECL)) {
+            varDecls.extend(varDecl());
+        }
+
+        // body
+        StatementSequence body = statSeq();
+
+        exitScope();
         expect(Token.Kind.CLOSE_BRACE);
         expect(Token.Kind.SEMICOLON);
+        return new FunctionBody(lineNumber(), charPosition(), varDecls, body);
     }
-    private void funcDecl () {
+
+    private FunctionDeclaration funcDecl () {
+        int line = lineNumber();
+        int pos = charPosition();
         expect(Token.Kind.FUNC);
-        expect(Token.Kind.IDENT);
-        formalParam();
+        Token nameTok = expectRetrieve(Token.Kind.IDENT);
+        List<Symbol> params = formalParam();
         expect(Token.Kind.COLON);
+
+        Type returnType;
         if (have(NonTerminal.TYPE)) {
-            type();
+            returnType = type();
         } else if (have(Token.Kind.VOID)) {
             expect(Token.Kind.VOID);
+            returnType = new VoidType();
         } else {
             String errorMessage = reportSyntaxError(NonTerminal.FUNC_DECL);
             throw new QuitParseException(errorMessage);
         }
-        funcBody();
+
+        TypeList paramTypes = new TypeList();
+        for (Symbol p : params) {
+            paramTypes.append(p.type());
+        }
+        FuncType funcType = new FuncType(paramTypes, returnType);
+        Symbol funcSym = tryDeclareFunction(nameTok, funcType);
+
+        FunctionBody body = funcBody(params);
+        return new FunctionDeclaration(line, pos, funcSym, body);
     }
 
-    private void computation () {
-        
+    private Computation computation () {
+        int line = lineNumber();
+        int pos = charPosition();
+        Symbol mainSym = new Symbol(Token.PRE_DEF_IDENT("main"), new FuncType(new TypeList(), new VoidType()));
+
         expect(Token.Kind.MAIN);
 
-        // deal with varDecl
+        DeclarationList varDecls = new DeclarationList(line, pos);
         while (have(NonTerminal.VAR_DECL)) {
-            varDecl();
+            varDecls.extend(varDecl());
         }
-        // deal with funcDecl
+
+        DeclarationList funcDecls = new DeclarationList(line, pos);
         while (have(NonTerminal.FUNC_DECL)) {
-            funcDecl();
+            funcDecls.addDeclaration(funcDecl());
         }
 
         expect(Token.Kind.OPEN_BRACE);
-        statSeq();
+        StatementSequence body = statSeq();
         expect(Token.Kind.CLOSE_BRACE);
-        expect(Token.Kind.PERIOD);       
-    }
+        expect(Token.Kind.PERIOD);
 
-    // computation	= "main" {varDecl} {funcDecl} "{" statSeq "}" "."
-    private Computation computation () {
-        throw new RuntimeException("implement all grammar rules to build ast");
+        return new Computation(line, pos, mainSym, varDecls, funcDecls, body);
     }
 }

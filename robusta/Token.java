@@ -174,6 +174,11 @@ public class Token {
         return token;
     }
 
+    
+    public static Token PRE_DEF_IDENT (String name) {
+        return IDENT(name, -1, -1);
+    }
+
     public static Token ERROR (String value, int lineNum, int charPos) {
         Token token = new Token(lineNum, charPos);
         token.kind = Kind.ERROR;

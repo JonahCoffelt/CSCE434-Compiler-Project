@@ -1,18 +1,18 @@
 package ast;
 
-import robusta.Symbol;
+import robusta.Token;
 
 public class FunctionCall extends Expression implements Statement {
-    private final Symbol function;
+    private final Token function;
     private final ArgumentList arguments;
 
-    public FunctionCall(int lineNum, int charPos, Symbol function, ArgumentList arguments) {
+    public FunctionCall(int lineNum, int charPos, Token function, ArgumentList arguments) {
         super(lineNum, charPos);
         this.function = function;
         this.arguments = arguments;
     }
 
-    public Symbol function() {
+    public Token function() {
         return function;
     }
 

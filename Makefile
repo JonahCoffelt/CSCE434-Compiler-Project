@@ -9,6 +9,8 @@ ROBUSTA_SOURCES := \
 	robusta/SymbolTable.java \
 	robusta/Parser.java \
 	robusta/ParserTester.java \
+	robusta/Compiler.java \
+	robusta/CompilerTester.java \
 	robusta/ScannerTester.java \
 
 AST_SOURCES   := $(wildcard ast/*.java)
@@ -32,12 +34,12 @@ all:
 	javac -cp $(CLI_JAR) $(SOURCES)
 
 robusta:
-	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES)
+	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
 
 # Compile alone: `make parser`. With `make test parser`, only selects parser tests (no second build).
 parser:
 ifeq ($(filter test,$(MAKECMDGOALS)),)
-	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES)
+	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
 else
 	@:
 endif
