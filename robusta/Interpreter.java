@@ -110,7 +110,8 @@ class Interpreter implements NodeVisitor {
     // groupExpr
     @Override
     public void visit(LogicalNot node) {
-        
+        Object value = valueOf(node.expr());
+        lastValue = !((Boolean) value);
     }
     
     // powExpr
@@ -274,7 +275,7 @@ class Interpreter implements NodeVisitor {
     
     @Override
     public void visit(FunctionCall node) {
-
+        
     }
 
     // ifStat
