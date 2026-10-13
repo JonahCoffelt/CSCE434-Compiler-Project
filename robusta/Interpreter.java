@@ -9,12 +9,12 @@ class Interpreter implements NodeVisitor {
 
     private InputStream in;
     private Object lastValue;
-    private Map<Symbol, Object> values = new HashMap<>();
-
     private final SymbolTable symbolTable;
+    private Map<Symbol, Object> values = new HashMap<>();
 
     public Interpreter(InputStream in) {
         this.in = in;
+        this.symbolTable = new SymbolTable();
     }
 
     private Object valueOf(Expression expr) {
@@ -332,7 +332,7 @@ class Interpreter implements NodeVisitor {
     // computation
     @Override
     public void visit(DeclarationList node) {
-        
+
     }
 
     @Override
