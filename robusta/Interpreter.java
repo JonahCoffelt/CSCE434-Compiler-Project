@@ -8,13 +8,13 @@ import java.util.HashMap;
 class Interpreter implements NodeVisitor {
 
     private InputStream in;
-    private SymbolTable symbolTable;
     private Object lastValue;
     private Map<Symbol, Object> values = new HashMap<>();
 
-    public Interpreter(InputStream in, SymbolTable symbolTable) {
+    private final SymbolTable symbolTable;
+
+    public Interpreter(InputStream in) {
         this.in = in;
-        this.symbolTable = symbolTable;
     }
 
     private Object valueOf(Expression expr) {
@@ -275,7 +275,7 @@ class Interpreter implements NodeVisitor {
     
     @Override
     public void visit(FunctionCall node) {
-        
+
     }
 
     // ifStat
@@ -305,13 +305,16 @@ class Interpreter implements NodeVisitor {
     // statSeq
     @Override
     public void visit(StatementSequence node) {
-
+        for (Statement statement : node.statements()) {
+            statement.accept(this);
+        }
     }
 
     // varDecl
     @Override
     public void visit(VariableDeclaration node) {
-
+        values.put(node.symbol(), null);
+        symbolTable.insert(node.token(), node.type());
     }
 
     // funcBody
