@@ -9,6 +9,7 @@ class Interpreter implements NodeVisitor {
 
     private InputStream in;
     private Object lastValue;
+    private final SymbolTable symbolTable;
     private Map<Symbol, Object> values = new HashMap<>();
     private boolean returned = false;
 
@@ -16,6 +17,7 @@ class Interpreter implements NodeVisitor {
 
     public Interpreter(InputStream in) {
         this.in = in;
+        this.symbolTable = new SymbolTable();
     }
 
     private Object valueOf(Expression expr) {
@@ -321,7 +323,7 @@ class Interpreter implements NodeVisitor {
     // statSeq
     @Override
     public void visit(StatementSequence node) {
-        for (Statement statement : node.statements()) {
+        for (Statement statement : node) {
             statement.accept(this);
             if (returned) {
                 return;
@@ -333,7 +335,7 @@ class Interpreter implements NodeVisitor {
     @Override
     public void visit(VariableDeclaration node) {
         values.put(node.symbol(), null);
-        symbolTable.insert(node.token(), node.type());
+        symbolTable.insert(node.symbol().token(), node.symbol().type());
     }
 
     // funcBody
@@ -351,7 +353,7 @@ class Interpreter implements NodeVisitor {
     // computation
     @Override
     public void visit(DeclarationList node) {
-        for (Declaration declaration : node.declarations()) {
+        for (Declaration declaration : node) {
             declaration.accept(this);
         }
     }
