@@ -10,6 +10,7 @@ class Interpreter implements NodeVisitor {
     private InputStream in;
     private Object lastValue;
     private Map<Symbol, Object> values = new HashMap<>();
+    private boolean returned = false;
 
     private final SymbolTable symbolTable;
 
@@ -275,7 +276,19 @@ class Interpreter implements NodeVisitor {
     
     @Override
     public void visit(FunctionCall node) {
-
+        List<Object> args = new ArrayList<>();
+        for (Expression arg : node.arguments().arguments()) {
+            args.add(valueOf(arg));
+        }
+        switch (node.function().name()) {
+            case "readInt"   -> { System.out.print("int? ");           lastValue = input.nextInt(); }
+            case "readFloat" -> { System.out.print("float? ");         lastValue = input.nextFloat(); }
+            case "readBool"  -> { System.out.print("true or false? "); lastValue = input.nextBoolean(); }
+            case "printInt", "printBool" -> System.out.print(args.get(0) + " ");
+            case "printFloat" -> System.out.print(String.format("%.2f ", (Float) args.get(0)));
+            case "println"   -> System.out.println();
+            default -> throw new RuntimeException("Unknown function: " + node.function().name());
+        }
     }
 
     // ifStat
@@ -299,7 +312,10 @@ class Interpreter implements NodeVisitor {
     // returnStat
     @Override
     public void visit(ReturnStatement node) {
-        
+        if (node.expression() != null) {
+            lastValue = valueOf(node.expression());
+        }
+        returned = true;
     }
 
     // statSeq
@@ -307,6 +323,9 @@ class Interpreter implements NodeVisitor {
     public void visit(StatementSequence node) {
         for (Statement statement : node.statements()) {
             statement.accept(this);
+            if (returned) {
+                return;
+            }
         }
     }
 
