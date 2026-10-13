@@ -2,12 +2,15 @@ package robusta;
 
 import java.io.InputStream;
 import ast.*;
+import java.util.Map;
+import java.util.HashMap;
 
 class Interpreter implements NodeVisitor {
 
     private InputStream in;
     private SymbolTable symbolTable;
     private Object lastValue;
+    private Map<Symbol, Object> values = new HashMap<>();
 
     public Interpreter(InputStream in, SymbolTable symbolTable) {
         this.in = in;
@@ -20,20 +23,72 @@ class Interpreter implements NodeVisitor {
         return lastValue;
     }
 
+    private Object load(Expression lvalue) {
+        if (lvalue instanceof AddressOf a) {
+            return values.get(a.symbol());
+        }
+        if (lvalue instanceof ArrayIndex ai) {
+            Object[] arr = (Object[]) load(ai.base());
+            int i = (Integer) valueOf(ai.index());
+            return arr[i];
+        }
+        throw new RuntimeException("Not an l-value: " + lvalue);
+    }
+
+    private void store(Expression lvalue, Object value) {
+        if (lvalue instanceof AddressOf a) {
+            values.put(a.symbol(), value);
+            return;
+        }
+        if (lvalue instanceof ArrayIndex ai) {
+            Object[] arr = (Object[]) load(ai.base());
+            int i = (Integer) valueOf(ai.index());
+            arr[i] = value;
+            return;
+        }
+        throw new RuntimeException("Not an l-value: " + lvalue);
+    }
+
+    // Arithmetic on runtime values, used by compound assignment (+=, ++, ...).
+    private Object apply(Token.Kind op, Object lhs, Object rhs) {
+        if (lhs instanceof Integer l && rhs instanceof Integer r) {
+            return switch (op) {
+                case ADD -> l + r;
+                case SUB -> l - r;
+                case MUL -> l * r;
+                case DIV -> l / r;
+                case MOD -> l % r;
+                case POW -> (int) Math.pow(l, r);
+                default  -> throw new RuntimeException("Bad arithmetic op: " + op);
+            };
+        }
+        float l = ((Number) lhs).floatValue();
+        float r = ((Number) rhs).floatValue();
+        return switch (op) {
+            case ADD -> l + r;
+            case SUB -> l - r;
+            case MUL -> l * r;
+            case DIV -> l / r;
+            case MOD -> l % r;
+            case POW -> (float) Math.pow(l, r);
+            default  -> throw new RuntimeException("Bad arithmetic op: " + op);
+        };
+    }
+
     // literal
     @Override
     public void visit(BoolLiteral node) {
-        lastValue = node.value();
+        lastValue = Boolean.parseBoolean(node.token().lexeme());
     }
 
     @Override
     public void visit(IntegerLiteral node) {
-        lastValue = node.value();
+        lastValue = Integer.parseInt(node.token().lexeme());
     }
 
     @Override
     public void visit(FloatLiteral node) {
-        lastValue = node.value();
+        lastValue = Float.parseFloat(node.token().lexeme());
     }
 
     // designator
@@ -55,7 +110,7 @@ class Interpreter implements NodeVisitor {
     // groupExpr
     @Override
     public void visit(LogicalNot node) {
-
+        
     }
     
     // powExpr
@@ -65,9 +120,9 @@ class Interpreter implements NodeVisitor {
         Object rhs = valueOf(node.rhs());
 
         if (lhs instanceof Integer) {
-            lastValue = (Integer) lhs ^ (Integer) rhs;
+            lastValue = (int) Math.pow((Integer) lhs, (Integer) rhs);
         } else {
-            lastValue = ((Number) lhs).floatValue() ^ ((Number) rhs).floatValue();
+            lastValue = (float) Math.pow(((Number) lhs).floatValue(), ((Number) rhs).floatValue());
         }
     }
 
@@ -153,10 +208,10 @@ class Interpreter implements NodeVisitor {
 
         switch (node.operator().kind()) {
             case EQUAL_TO:
-                lastValue = (Boolean) lhs == (Boolean) rhs;
+                lastValue = lhs.equals(rhs);
                 break;
             case NOT_EQUAL:
-                lastValue = (Boolean) lhs != (Boolean) rhs;
+                lastValue = !lhs.equals(rhs);
                 break;
             case LESS_THAN:
                 if (lhs instanceof Integer) {
@@ -192,7 +247,23 @@ class Interpreter implements NodeVisitor {
     // assign
     @Override
     public void visit(Assignment node) {
+        Expression target = node.lhs();
+        Object result;
 
+        switch (node.assignOp().kind()) {
+            case ASSIGN     -> result = valueOf(node.rhs());
+            case UNI_INC    -> result = apply(Token.Kind.ADD, load(target), 1);
+            case UNI_DEC    -> result = apply(Token.Kind.SUB, load(target), 1);
+            case ADD_ASSIGN -> result = apply(Token.Kind.ADD, load(target), valueOf(node.rhs()));
+            case SUB_ASSIGN -> result = apply(Token.Kind.SUB, load(target), valueOf(node.rhs()));
+            case MUL_ASSIGN -> result = apply(Token.Kind.MUL, load(target), valueOf(node.rhs()));
+            case DIV_ASSIGN -> result = apply(Token.Kind.DIV, load(target), valueOf(node.rhs()));
+            case MOD_ASSIGN -> result = apply(Token.Kind.MOD, load(target), valueOf(node.rhs()));
+            case POW_ASSIGN -> result = apply(Token.Kind.POW, load(target), valueOf(node.rhs()));
+            default -> throw new RuntimeException("Bad assign op: " + node.assignOp());
+        }
+
+        store(target, result);
     }
 
     // funcCall
