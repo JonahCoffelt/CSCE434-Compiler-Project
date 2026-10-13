@@ -11,6 +11,7 @@ ROBUSTA_SOURCES := \
 	robusta/ParserTester.java \
 	robusta/Compiler.java \
 	robusta/CompilerTester.java \
+	robusta/Interpreter.java \
 	robusta/ScannerTester.java \
 
 AST_SOURCES   := $(wildcard ast/*.java)
@@ -18,19 +19,21 @@ TYPES_SOURCES := $(wildcard types/*.java)
 
 SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
 
-# make test | make test parser | make test scanner | make test types
-TEST_FILTER := $(strip $(filter parser scanner types,$(MAKECMDGOALS)))
+# make test | make test parser | make test scanner | make test types | make test interpreter
+TEST_FILTER := $(strip $(filter parser scanner types interpreter,$(MAKECMDGOALS)))
 ifeq ($(TEST_FILTER),)
-  RUN_PARSER  := 1
-  RUN_SCANNER := 1
-  RUN_TYPES   := 1
+  RUN_PARSER      := 1
+  RUN_SCANNER     := 1
+  RUN_TYPES       := 1
+  RUN_INTERPRETER := 0
 else
-  RUN_PARSER  := $(if $(filter parser,$(TEST_FILTER)),1,0)
-  RUN_SCANNER := $(if $(filter scanner,$(TEST_FILTER)),1,0)
-  RUN_TYPES   := $(if $(filter types,$(TEST_FILTER)),1,0)
+  RUN_PARSER      := $(if $(filter parser,$(TEST_FILTER)),1,0)
+  RUN_SCANNER     := $(if $(filter scanner,$(TEST_FILTER)),1,0)
+  RUN_TYPES       := $(if $(filter types,$(TEST_FILTER)),1,0)
+  RUN_INTERPRETER := $(if $(filter interpreter,$(TEST_FILTER)),1,0)
 endif
 
-.PHONY: all robusta parser scanner types run clean test _test_parser _test_scanner _test_types
+.PHONY: all robusta parser scanner types interpreter run clean test _test_parser _test_scanner _test_types _test_interpreter
 
 all:
 	javac -cp $(CLI_JAR) $(SOURCES)
@@ -52,6 +55,9 @@ scanner:
 types:
 	@:
 
+interpreter:
+	@:
+
 run: all
 
 clean:
@@ -62,6 +68,7 @@ test: robusta
 	if [ $(RUN_PARSER) -eq 1 ]; then $(MAKE) -s _test_parser || fail=1; fi; \
 	if [ $(RUN_SCANNER) -eq 1 ]; then $(MAKE) -s _test_scanner || fail=1; fi; \
 	if [ $(RUN_TYPES) -eq 1 ]; then $(MAKE) -s _test_types || fail=1; fi; \
+	if [ $(RUN_INTERPRETER) -eq 1 ]; then $(MAKE) -s _test_interpreter || fail=1; fi; \
 	if [ $$fail -eq 1 ]; then \
 		echo "Some tests failed"; \
 		exit 1; \
@@ -133,6 +140,37 @@ _test_types:
 			continue; \
 		fi; \
 		actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" 2>&1 || true); \
+		if ! printf '%s\n' "$$actual" | diff --ignore-all-space - "$$expected"; then \
+			echo "Test: $$name failed"; \
+			fail=1; \
+		fi; \
+	done; \
+	exit $$fail
+
+_test_interpreter:
+	@fail=0; \
+	echo "Running interpreter tests..."; \
+	for txt in tests/interpreter/*.txt; do \
+		[ -e "$$txt" ] || continue; \
+		name=$$(basename "$$txt" .txt); \
+		if echo "$$name" | grep -Eq '^test_F26_[0-9]+'; then \
+			prefix=$$(echo "$$name" | sed -E 's/^(test_F26_[0-9]+).*/\1/'); \
+			expected="tests/interpreter/$${prefix}.out"; \
+			input="tests/interpreter/$${prefix}.in"; \
+		else \
+			expected="tests/interpreter/$${name}.out"; \
+			input="tests/interpreter/$${name}.in"; \
+		fi; \
+		echo "Running $$name"; \
+		if [ ! -f "$$expected" ]; then \
+			echo "Test: $$name skipped (missing $$expected)"; \
+			continue; \
+		fi; \
+		if [ -f "$$input" ]; then \
+			actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" -i "$$input" -int 2>&1 || true); \
+		else \
+			actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" -int 2>&1 || true); \
+		fi; \
 		if ! printf '%s\n' "$$actual" | diff --ignore-all-space - "$$expected"; then \
 			echo "Test: $$name failed"; \
 			fail=1; \
