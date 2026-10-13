@@ -2,7 +2,9 @@ package robusta;
 
 import ast.*;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 class Interpreter implements NodeVisitor {
@@ -12,18 +14,38 @@ class Interpreter implements NodeVisitor {
     private final SymbolTable symbolTable;
     private Map<Symbol, Object> values = new HashMap<>();
     private boolean returned = false;
-
-    private final SymbolTable symbolTable;
+    private java.util.Scanner input;
 
     public Interpreter(InputStream in) {
         this.in = in;
         this.symbolTable = new SymbolTable();
+        this.input = new java.util.Scanner(in);
     }
 
     private Object valueOf(Expression expr) {
         lastValue = null;
         expr.accept(this);
         return lastValue;
+    }
+
+    private Object defaultValue(types.Type type) {
+        if (type instanceof types.IntType) {
+            return 0;
+        }
+        if (type instanceof types.FloatType) {
+            return 0.0f;
+        }
+        if (type instanceof types.BoolType) {
+            return false;
+        }
+        if (type instanceof types.ArrayType arrayType) {
+            Object[] arr = new Object[arrayType.size()];
+            for (int i = 0; i < arr.length; i++) {
+                arr[i] = defaultValue(arrayType.baseType());
+            }
+            return arr;
+        }
+        throw new RuntimeException("No default value for type: " + type);
     }
 
     private Object load(Expression lvalue) {
@@ -273,42 +295,57 @@ class Interpreter implements NodeVisitor {
     // funcCall
     @Override
     public void visit(ArgumentList node) {
-
+        for (Expression arg : node) {
+            arg.accept(this);
+        }
     }
     
     @Override
     public void visit(FunctionCall node) {
         List<Object> args = new ArrayList<>();
-        for (Expression arg : node.arguments().arguments()) {
+        for (Expression arg : node.arguments()) {
             args.add(valueOf(arg));
         }
-        switch (node.function().name()) {
+        switch (node.function().lexeme()) {
             case "readInt"   -> { System.out.print("int? ");           lastValue = input.nextInt(); }
             case "readFloat" -> { System.out.print("float? ");         lastValue = input.nextFloat(); }
             case "readBool"  -> { System.out.print("true or false? "); lastValue = input.nextBoolean(); }
             case "printInt", "printBool" -> System.out.print(args.get(0) + " ");
             case "printFloat" -> System.out.print(String.format("%.2f ", (Float) args.get(0)));
             case "println"   -> System.out.println();
-            default -> throw new RuntimeException("Unknown function: " + node.function().name());
+            default -> throw new RuntimeException("Unknown function: " + node.function().lexeme());
         }
     }
 
     // ifStat
     @Override
     public void visit(IfStatement node) {
-
+        Object condition = valueOf(node.expression());
+        if ((Boolean) condition) {
+            node.statementSequence().accept(this);
+        } else if (node.elseStatementSequence() != null) {
+            node.elseStatementSequence().accept(this);
+        }
     }
 
     // whileStat
     @Override
     public void visit(WhileStatement node) {
-        // pass
+        Object condition = valueOf(node.condition());
+        while ((Boolean) condition) {
+            node.body().accept(this);
+            condition = valueOf(node.condition());
+        }
     }
 
     // repeatStat
     @Override
     public void visit(RepeatStatement node) {
-        // pass
+        Object condition = valueOf(node.condition());
+        do {
+            node.body().accept(this);
+            condition = valueOf(node.condition());
+        } while ((Boolean) condition);
     }
 
     // returnStat
@@ -334,8 +371,7 @@ class Interpreter implements NodeVisitor {
     // varDecl
     @Override
     public void visit(VariableDeclaration node) {
-        values.put(node.symbol(), null);
-        symbolTable.insert(node.symbol().token(), node.symbol().type());
+        values.put(node.symbol(), defaultValue(node.symbol().type()));
     }
 
     // funcBody

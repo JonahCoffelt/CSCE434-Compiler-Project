@@ -81,12 +81,14 @@ public class Compiler {
     }
     
     public void interpret(InputStream in) {
-        initSymbolTable();
-        try {
-            computation();
-        }
-        catch (QuitParseException q) {
-        }
+        Interpreter interpreter = new Interpreter(in);
+        interpreter.interpret(genAST());
+        // initSymbolTable();
+        // try {
+        //     computation();
+        // }
+        // catch (QuitParseException q) {
+        // }
     }
 
     public int[] compile () {
