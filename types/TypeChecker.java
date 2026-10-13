@@ -226,11 +226,34 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (WhileStatement node) {
-        
+        Type cond = typeOf(node.expression());
+
+        if (!(cond instanceof BoolType)) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "WhileStat requires bool condition not " + formatType(cond) + "."
+            );
+        }
+
+        node.statementSequence().accept(this);
+        if (node.elseStatementSequence() != null) {
+            node.elseStatementSequence().accept(this);
+        }
     }
 
     @Override public void visit (RepeatStatement node) {
-        
+        Type cond = typeOf(node.expression());
+
+        if (!(cond instanceof BoolType)) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "RepeatStat requires bool condition not " + formatType(cond) + "."
+            );
+        }
+
+        node.statementSequence().accept(this);
     }
 
     @Override public void visit (ReturnStatement node) {
