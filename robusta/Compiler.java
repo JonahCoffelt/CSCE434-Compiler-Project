@@ -52,6 +52,7 @@ public class Compiler {
     // Compiler ===================================================================
     private final Scanner scanner;
     private Token currentToken;
+    private ast.AST ast;
 
     private int numDataRegisters; // available registers are [1..numDataRegisters]
     private final List<Integer> instructions;
@@ -77,12 +78,13 @@ public class Compiler {
         if (root == null) {
             return null;
         }
-        return new ast.AST(root);
+        ast = new ast.AST(root);
+        return ast;
     }
     
     public void interpret(InputStream in) {
         Interpreter interpreter = new Interpreter(in);
-        interpreter.interpret(genAST());
+        interpreter.interpret(ast != null ? ast : genAST());
         // initSymbolTable();
         // try {
         //     computation();

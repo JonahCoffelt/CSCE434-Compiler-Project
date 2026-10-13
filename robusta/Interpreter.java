@@ -6,21 +6,25 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.List;
-import java.util.ArrayList;
 
 class Interpreter implements NodeVisitor {
 
-    private InputStream in;
+    private final InputStream in;
     private Object lastValue;
     private Map<Symbol, Object> values = new HashMap<>();
     private boolean returned = false;
-    private java.util.Scanner input;
+    private final java.util.Scanner input;
 
     public Interpreter(InputStream in) {
         this.in = in;
-        this.symbolTable = new SymbolTable();
         this.input = new java.util.Scanner(in);
+    }
+
+    public void interpret(AST ast) {
+        if (ast == null) {
+            return;
+        }
+        ast.getComputation().accept(this);
     }
 
     private Object valueOf(Expression expr) {
@@ -130,7 +134,7 @@ class Interpreter implements NodeVisitor {
 
     @Override
     public void visit(Dereference node) {
-        lastValue = load(node);
+        lastValue = load(node.expression());
     }
 
     // groupExpr
