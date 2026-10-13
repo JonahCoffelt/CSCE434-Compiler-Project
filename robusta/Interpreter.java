@@ -299,13 +299,13 @@ class Interpreter implements NodeVisitor {
     // returnStat
     @Override
     public void visit(ReturnStatement node) {
-
+        
     }
 
     // statSeq
     @Override
     public void visit(StatementSequence node) {
-        for (Statement statement : node.statements()) {
+        for (Statement statement : node) {
             statement.accept(this);
         }
     }
@@ -314,7 +314,7 @@ class Interpreter implements NodeVisitor {
     @Override
     public void visit(VariableDeclaration node) {
         values.put(node.symbol(), null);
-        symbolTable.insert(node.token(), node.type());
+        symbolTable.insert(node.symbol().token(), node.symbol().type());
     }
 
     // funcBody
@@ -332,7 +332,9 @@ class Interpreter implements NodeVisitor {
     // computation
     @Override
     public void visit(DeclarationList node) {
-
+        for (Declaration declaration : node) {
+            declaration.accept(this);
+        }
     }
 
     @Override
