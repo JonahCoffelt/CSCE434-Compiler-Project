@@ -60,38 +60,115 @@ public class TypeChecker implements NodeVisitor {
         throw new RuntimeException("implement visit (Computation)");
     }
 
-    // TODO all of these for type checking :(
-    @Override public void visit (BoolLiteral node) { throw unimplemented(node); }
-    @Override public void visit (IntegerLiteral node) { throw unimplemented(node); }
-    @Override public void visit (FloatLiteral node) { throw unimplemented(node); }
-    @Override public void visit (AddressOf node) { throw unimplemented(node); }
-    @Override public void visit (ArrayIndex node) { throw unimplemented(node); }
-    @Override public void visit (Dereference node) { throw unimplemented(node); }
-    @Override public void visit (LogicalNot node) { throw unimplemented(node); }
-    @Override public void visit (Power node) { throw unimplemented(node); }
-    @Override public void visit (Multiplication node) { throw unimplemented(node); }
-    @Override public void visit (Division node) { throw unimplemented(node); }
-    @Override public void visit (Modulo node) { throw unimplemented(node); }
-    @Override public void visit (LogicalAnd node) { throw unimplemented(node); }
-    @Override public void visit (Addition node) { throw unimplemented(node); }
-    @Override public void visit (Subtraction node) { throw unimplemented(node); }
-    @Override public void visit (LogicalOr node) { throw unimplemented(node); }
-    @Override public void visit (Relation node) { throw unimplemented(node); }
-    @Override public void visit (Assignment node) { throw unimplemented(node); }
-    @Override public void visit (ArgumentList node) { throw unimplemented(node); }
-    @Override public void visit (FunctionCall node) { throw unimplemented(node); }
-    @Override public void visit (IfStatement node) { throw unimplemented(node); }
-    @Override public void visit (WhileStatement node) { throw unimplemented(node); }
-    @Override public void visit (RepeatStatement node) { throw unimplemented(node); }
-    @Override public void visit (ReturnStatement node) { throw unimplemented(node); }
-    @Override public void visit (StatementSequence node) { throw unimplemented(node); }
-    @Override public void visit (VariableDeclaration node) { throw unimplemented(node); }
-    @Override public void visit (FunctionBody node) { throw unimplemented(node); }
-    @Override public void visit (FunctionDeclaration node) { throw unimplemented(node); }
-    @Override public void visit (DeclarationList node) { throw unimplemented(node); }
+    @Override public void visit (BoolLiteral node) {  
 
-    // TODO remove once we have implemented everything
-    private RuntimeException unimplemented (Node node) {
-        return new RuntimeException("implement visit (" + node.getClass().getSimpleName() + ")");
+    }
+
+    @Override public void visit (IntegerLiteral node) {
+        
+    }
+
+    @Override public void visit (FloatLiteral node) {
+        
+    }
+
+    @Override public void visit (AddressOf node) {
+
+    }
+
+    @Override public void visit (ArrayIndex node) { 
+
+    }
+
+    @Override public void visit (Dereference node) {
+
+    }
+
+    @Override public void visit (LogicalNot node) {
+
+    }
+
+    @Override public void visit (Power node) {
+
+    }
+
+    @Override public void visit (Multiplication node) {
+
+    }
+
+    @Override public void visit (Division node) {
+
+    }
+
+    @Override public void visit (Modulo node) {
+
+    }
+    
+    @Override public void visit (LogicalAnd node) {
+
+    }
+
+    @Override public void visit (Addition node) {
+        
+    }
+
+    @Override public void visit (Subtraction node) {
+
+    }
+
+    @Override public void visit (LogicalOr node) {
+        
+    }
+
+    @Override public void visit (Relation node) {
+        
+    }
+
+    @Override public void visit (Assignment node) {
+
+    }
+
+    @Override public void visit (ArgumentList node) {
+
+    }
+
+    @Override public void visit (FunctionCall node) {
+
+    }
+
+    @Override public void visit (IfStatement node) {
+        
+    }
+
+    @Override public void visit (WhileStatement node) {
+
+    }
+
+    @Override public void visit (RepeatStatement node) {
+        
+    }
+
+    @Override public void visit (ReturnStatement node) {
+        
+    }
+
+    @Override public void visit (StatementSequence node) {
+        
+    }
+
+    @Override public void visit (VariableDeclaration node) {
+        
+    }
+
+    @Override public void visit (FunctionBody node) {
+        
+    }
+
+    @Override public void visit (FunctionDeclaration node) {
+        
+    }
+
+    @Override public void visit (DeclarationList node) {
+        
     }
 }
