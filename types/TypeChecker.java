@@ -222,34 +222,72 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (WhileStatement node) {
-        
+        Type cond = typeOf(node.expression());
+
+        if (!(cond instanceof BoolType)) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "WhileStat requires bool condition not " + formatType(cond) + "."
+            );
+        }
+
+        node.statementSequence().accept(this);
+        if (node.elseStatementSequence() != null) {
+            node.elseStatementSequence().accept(this);
+        }
     }
 
     @Override public void visit (RepeatStatement node) {
-        
+        Type cond = typeOf(node.expression());
+
+        if (!(cond instanceof BoolType)) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "RepeatStat requires bool condition not " + formatType(cond) + "."
+            );
+        }
+
+        node.statementSequence().accept(this);
     }
 
     @Override public void visit (ReturnStatement node) {
-        
+        Type returnType = currentFunction.type();
+        Type result = typeOf(node.expression());
+
+        if (!(result instanceof returnType)) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "ReturnStat requires " + returnType.toString() + " not " + formatType(result) + "."
+            );
+        }
     }
 
     @Override public void visit (StatementSequence node) {
-        
+        for (Statement statement : node.statements()) {
+            statement.accept(this);
+        }
     }
 
     @Override public void visit (VariableDeclaration node) {
-        
+        // pass
     }
 
     @Override public void visit (FunctionBody node) {
-        
+        node.declarations().accept(this);
+        node.statements().accept(this);
     }
 
     @Override public void visit (FunctionDeclaration node) {
-        
+        currentFunction = node.symbol();
+        node.functionBody().accept(this);
     }
 
     @Override public void visit (DeclarationList node) {
-        
+        for (Declaration declaration : node.declarations()) {
+            declaration.accept(this);
+        }
     }
 }
