@@ -4,12 +4,13 @@ import ast.*;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
 
 class Interpreter implements NodeVisitor {
 
     private InputStream in;
     private Object lastValue;
-    private final SymbolTable symbolTable;
     private Map<Symbol, Object> values = new HashMap<>();
     private boolean returned = false;
 
@@ -97,17 +98,17 @@ class Interpreter implements NodeVisitor {
     // designator
     @Override
     public void visit(AddressOf node) {
-        
+        lastValue = load(node);
     }
 
     @Override
     public void visit(ArrayIndex node) {
-
+        lastValue = load(node);
     }
 
     @Override
     public void visit(Dereference node) {
-
+        lastValue = load(node);
     }
 
     // groupExpr
@@ -279,17 +280,17 @@ class Interpreter implements NodeVisitor {
     @Override
     public void visit(FunctionCall node) {
         List<Object> args = new ArrayList<>();
-        for (Expression arg : node.arguments().arguments()) {
+        for (Expression arg : node.arguments()) {
             args.add(valueOf(arg));
         }
-        switch (node.function().name()) {
+        switch (node.function().lexeme()) {
             case "readInt"   -> { System.out.print("int? ");           lastValue = input.nextInt(); }
             case "readFloat" -> { System.out.print("float? ");         lastValue = input.nextFloat(); }
             case "readBool"  -> { System.out.print("true or false? "); lastValue = input.nextBoolean(); }
             case "printInt", "printBool" -> System.out.print(args.get(0) + " ");
             case "printFloat" -> System.out.print(String.format("%.2f ", (Float) args.get(0)));
             case "println"   -> System.out.println();
-            default -> throw new RuntimeException("Unknown function: " + node.function().name());
+            default -> throw new RuntimeException("Unknown function: " + node.function().lexeme());
         }
     }
 
