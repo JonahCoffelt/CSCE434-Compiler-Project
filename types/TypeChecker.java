@@ -1,12 +1,15 @@
 package types;
 
 import ast.*;
+import java.util.ArrayList;
 import robusta.Symbol;
+import robusta.SymbolTable;
 
 public class TypeChecker implements NodeVisitor {
 
     private StringBuilder errorBuffer;
     private Symbol currentFunction;
+    private final SymbolTable symbolTable;
     private Type lastType;
 
     private Type typeOf (Expression expr) {
@@ -31,7 +34,44 @@ public class TypeChecker implements NodeVisitor {
         if (type instanceof ErrorType errorType) {
             return "ErrorType(" + errorType.message() + ")";
         }
+        if (type instanceof TypeList typeList) {
+            StringBuilder sb = new StringBuilder("TypeList(");
+            boolean first = true;
+            for (Type element : typeList) {
+                if (!first) {
+                    sb.append(',');
+                }
+                sb.append(formatType(element));
+                first = false;
+            }
+            sb.append(')');
+            return sb.toString();
+        }
         return type.toString();
+    }
+
+    private Integer constantIntValue (Expression expr) {
+        if (expr instanceof IntegerLiteral literal) {
+            return Integer.parseInt(literal.token().lexeme());
+        }
+        if (expr instanceof Subtraction sub) {
+            Integer left = constantIntValue(sub.lhs());
+            Integer right = constantIntValue(sub.rhs());
+            if (left != null && right != null) {
+                return left - right;
+            }
+        }
+        return null;
+    }
+
+    private String arrayRootName (Expression expr) {
+        if (expr instanceof AddressOf addressOf) {
+            return addressOf.symbol().name();
+        }
+        if (expr instanceof ArrayIndex arrayIndex) {
+            return arrayRootName(arrayIndex.base());
+        }
+        return "";
     }
 
     private boolean typesMatch (Type expected, Type actual) {
@@ -69,6 +109,7 @@ public class TypeChecker implements NodeVisitor {
 
     public TypeChecker () {
         errorBuffer = new StringBuilder();
+        symbolTable = new SymbolTable();
     }
 
     // main entry
@@ -126,8 +167,26 @@ public class TypeChecker implements NodeVisitor {
 
     @Override public void visit (ArrayIndex node) { 
         Type base = typeOf(node.base());
+
+        // bad base type
+        if (base instanceof ErrorType errorBase) {
+            lastType = errorBase;
+            return;
+        }
+
         Type index = typeOf(node.index());
         Type result = base.index(index);
+        if (!(result instanceof ErrorType) && base instanceof ArrayType arrayType) {
+            Integer size = arrayType.size();
+            Integer idx = constantIntValue(node.index());
+            if (size != null && idx != null && (idx < 0 || idx >= size)) {
+                String message = "Array Index Out of Bounds : " + idx + " for array " + arrayRootName(node.base());
+                result = new ErrorType(message);
+                reportError(node.lineNumber(), node.charPosition(), message);
+                lastType = result;
+                return;
+            }
+        }
         lastType = checkResult(node, result);
     }
 
@@ -208,6 +267,10 @@ public class TypeChecker implements NodeVisitor {
 
     @Override public void visit (Assignment node) {
         Type lhs = typeOf(node.lhs());
+        if (node.rhs() == null) {
+            lastType = checkResult(node, lhs.assign(lhs));
+            return;
+        }
         Type rhs = typeOf(node.rhs());
         Type result = lhs.assign(rhs);
         lastType = checkResult(node, result);
@@ -222,7 +285,33 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (FunctionCall node) {
-        
+        node.arguments().accept(this);
+        TypeList argTypes = (TypeList) lastType;
+
+        ArrayList<FuncType> matches = new ArrayList<>();
+        for (Symbol sym : symbolTable.lookupAll(node.function().lexeme())) { // matching names
+            if (sym.type() instanceof FuncType funcType && funcType.params().equivalent(argTypes)) { // matching arguments
+                matches.add(funcType);
+            }
+        }
+
+        if (matches.isEmpty()) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "Call with args " + formatType(argTypes) + " matches no function signature."
+            );
+            lastType = new ErrorType("no matching function signature");
+        } else if (matches.size() > 1) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "Call with args " + formatType(argTypes) + " matches multiple function signatures."
+            );
+            lastType = new ErrorType("multiple matching function signatures");
+        } else {
+            lastType = matches.get(0).returnType();
+        }
     }
 
     @Override public void visit (IfStatement node) {
@@ -257,6 +346,8 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (RepeatStatement node) {
+        node.body().accept(this);
+
         Type cond = typeOf(node.condition());
 
         if (!(cond instanceof BoolType)) {
@@ -266,12 +357,24 @@ public class TypeChecker implements NodeVisitor {
                 "RepeatStat requires bool condition not " + formatType(cond) + "."
             );
         }
-
-        node.body().accept(this);
     }
 
     @Override public void visit (ReturnStatement node) {
         Type expected = ((FuncType) currentFunction.type()).returnType();
+
+        // check for void return
+        if (node.expression() == null) {
+            if (!(expected instanceof VoidType)) {
+                reportError(
+                    node.lineNumber(),
+                    node.charPosition(),
+                    "ReturnStat requires " + formatType(expected) + " not null."
+                );
+            }
+            return;
+        }
+
+        // check for type mismatch
         Type result = typeOf(node.expression());
 
         if (!typesMatch(expected, result)) {
@@ -290,7 +393,23 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (VariableDeclaration node) {
-        // pass
+        checkArraySizes(node, node.symbol().type());
+        symbolTable.insert(node.symbol().token(), node.symbol().type());
+    }
+
+    // recursively check for valid array sizes
+    private void checkArraySizes (VariableDeclaration node, Type type) {
+        if (type instanceof ArrayType arrayType) {
+            Integer size = arrayType.size();
+            if (size != null && size < 1) {
+                reportError(
+                    node.lineNumber(),
+                    node.charPosition(),
+                    "Array " + node.symbol().name() + " has invalid size " + size + "."
+                );
+            }
+            checkArraySizes(node, arrayType.baseType());
+        }
     }
 
     @Override public void visit (FunctionBody node) {
@@ -299,7 +418,11 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (FunctionDeclaration node) {
-        
+        symbolTable.insert(node.symbol().token(), node.symbol().type());
+        symbolTable.enter();
+        currentFunction = node.symbol();
+        node.body().accept(this);
+        symbolTable.exit();
     }
 
     @Override public void visit (DeclarationList node) {

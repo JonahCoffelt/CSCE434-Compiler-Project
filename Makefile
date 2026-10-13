@@ -18,17 +18,19 @@ TYPES_SOURCES := $(wildcard types/*.java)
 
 SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
 
-# make test | make test parser | make test scanner
-TEST_FILTER := $(strip $(filter parser scanner,$(MAKECMDGOALS)))
+# make test | make test parser | make test scanner | make test types
+TEST_FILTER := $(strip $(filter parser scanner types,$(MAKECMDGOALS)))
 ifeq ($(TEST_FILTER),)
   RUN_PARSER  := 1
   RUN_SCANNER := 1
+  RUN_TYPES   := 1
 else
   RUN_PARSER  := $(if $(filter parser,$(TEST_FILTER)),1,0)
   RUN_SCANNER := $(if $(filter scanner,$(TEST_FILTER)),1,0)
+  RUN_TYPES   := $(if $(filter types,$(TEST_FILTER)),1,0)
 endif
 
-.PHONY: all robusta parser scanner run clean test _test_parser _test_scanner
+.PHONY: all robusta parser scanner types run clean test _test_parser _test_scanner _test_types
 
 all:
 	javac -cp $(CLI_JAR) $(SOURCES)
@@ -47,6 +49,9 @@ endif
 scanner:
 	@:
 
+types:
+	@:
+
 run: all
 
 clean:
@@ -56,6 +61,7 @@ test: robusta
 	@fail=0; \
 	if [ $(RUN_PARSER) -eq 1 ]; then $(MAKE) -s _test_parser || fail=1; fi; \
 	if [ $(RUN_SCANNER) -eq 1 ]; then $(MAKE) -s _test_scanner || fail=1; fi; \
+	if [ $(RUN_TYPES) -eq 1 ]; then $(MAKE) -s _test_types || fail=1; fi; \
 	if [ $$fail -eq 1 ]; then \
 		echo "Some tests failed"; \
 		exit 1; \
@@ -103,6 +109,31 @@ _test_scanner:
 		fi; \
 		if ! java -cp $(CP) robusta.ScannerTester -s "$$txt" | \
 			diff --ignore-all-space - "$$expected"; then \
+			echo "Test: $$name failed"; \
+			fail=1; \
+		fi; \
+	done; \
+	exit $$fail
+
+_test_types:
+	@fail=0; \
+	echo "Running typechecking tests..."; \
+	for txt in tests/typechecking/*.txt; do \
+		[ -e "$$txt" ] || continue; \
+		name=$$(basename "$$txt" .txt); \
+		if echo "$$name" | grep -Eq '^test_F26_[0-9]+'; then \
+			prefix=$$(echo "$$name" | sed -E 's/^(test_F26_[0-9]+).*/\1/'); \
+			expected="tests/typechecking/$${prefix}.out"; \
+		else \
+			expected="tests/typechecking/$${name}.out"; \
+		fi; \
+		echo "Running $$name"; \
+		if [ ! -f "$$expected" ]; then \
+			echo "Test: $$name skipped (missing $$expected)"; \
+			continue; \
+		fi; \
+		actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" 2>&1 || true); \
+		if ! printf '%s\n' "$$actual" | diff --ignore-all-space - "$$expected"; then \
 			echo "Test: $$name failed"; \
 			fail=1; \
 		fi; \

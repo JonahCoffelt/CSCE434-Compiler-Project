@@ -16,4 +16,12 @@ public class ErrorType extends Type {
     public String toString() {
         return "error";
     }
+
+    @Override
+    public Type assign (Type source) {
+        if (source instanceof IntType) {
+            return new ErrorType("Cannot assign int to ErrorType(" + message() + ").");
+        }
+        return new ErrorType("Cannot assign " + source + " to ErrorType(" + message() + ").");
+    }
 }
