@@ -25,6 +25,7 @@ public class FuncType extends Type {
         return params.equivalent(that.params);
     }
 
+    // printing
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder("(");
@@ -39,5 +40,14 @@ public class FuncType extends Type {
         sb.append(")->");
         sb.append(returnType);
         return sb.toString();
+    }
+
+    // statements
+    @Override
+    public Type call(Type args) {
+        if (args instanceof TypeList argsList && argsList.equivalent(params)) {
+            return returnType;
+        }
+        return new ErrorType("Cannot call " + this + " with " + args + ".");
     }
 }

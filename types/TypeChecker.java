@@ -97,19 +97,19 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (BoolLiteral node) {  
-
+        // pass
     }
 
     @Override public void visit (IntegerLiteral node) {
-        
+        // pass
     }
 
     @Override public void visit (FloatLiteral node) {
-        
+        // pass
     }
 
     @Override public void visit (AddressOf node) {
-
+        // pass
     }
 
     @Override public void visit (ArrayIndex node) { 
