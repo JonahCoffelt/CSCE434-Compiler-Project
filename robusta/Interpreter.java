@@ -314,7 +314,7 @@ class Interpreter implements NodeVisitor {
         switch (node.function().lexeme()) {
             case "readInt"   -> { System.out.print("int? ");           lastValue = input.nextInt(); }
             case "readFloat" -> { System.out.print("float? ");         lastValue = input.nextFloat(); }
-            case "readBool"  -> { System.out.print("true or false? "); lastValue = input.nextBoolean(); }
+            case "readBool"  -> { System.out.print("bool? "); lastValue = input.nextBoolean(); }
             case "printInt", "printBool" -> System.out.print(args.get(0) + " ");
             case "printFloat" -> System.out.print(String.format("%.2f ", (Float) args.get(0)));
             case "println"   -> System.out.println();

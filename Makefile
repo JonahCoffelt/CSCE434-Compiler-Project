@@ -171,9 +171,13 @@ _test_interpreter:
 		else \
 			actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" -int 2>&1 || true); \
 		fi; \
-		if ! printf '%s\n' "$$actual" | diff --ignore-all-space - "$$expected"; then \
+		expected_text=$$(cat "$$expected"); \
+		expected_tmp=$$(mktemp); \
+		printf '%s\n' "$$expected_text" > "$$expected_tmp"; \
+		if ! printf '%s\n' "$$actual" | diff --ignore-all-space - "$$expected_tmp"; then \
 			echo "Test: $$name failed"; \
 			fail=1; \
 		fi; \
+		rm -f "$$expected_tmp"; \
 	done; \
 	exit $$fail

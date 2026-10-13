@@ -73,7 +73,9 @@ public class CompilerTester {
         }
         
         if (c.hasError()) {
-            System.out.println("Error parsing file.");
+            if (c.errorReport().contains("SyntaxError")) {
+                System.out.println("Error parsing file.");
+            }
             System.out.println(c.errorReport());
             System.exit(-8);
         }
