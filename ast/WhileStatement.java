@@ -1,8 +1,8 @@
 package ast;
 
 public class WhileStatement extends Node implements Statement {
-    private Expression condition;
-    private StatementSequence body;
+    private final Expression condition;
+    private final StatementSequence body;
 
     public WhileStatement(int lineNum, int charPos, Expression condition, StatementSequence body) {
         super(lineNum, charPos);

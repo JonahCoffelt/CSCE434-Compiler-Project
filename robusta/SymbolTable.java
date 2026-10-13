@@ -1,7 +1,9 @@
 package robusta;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import types.*;
 
 public class SymbolTable {
@@ -59,6 +61,19 @@ public class SymbolTable {
             tableIndex--;
         }
         throw new SymbolNotFoundError(name);
+    }
+
+    // All symbols for name in the innermost scope that defines it (for overload resolution).
+    public List<Symbol> lookupAll (String name) {
+        int tableIndex = tables.size() - 1;
+        while (tableIndex >= 0) {
+            ArrayList<Symbol> symbols = tables.get(tableIndex).get(name);
+            if (symbols != null && !symbols.isEmpty()) {
+                return new ArrayList<>(symbols);
+            }
+            tableIndex--;
+        }
+        return Collections.emptyList();
     }
 
     // insert name in SymbolTable

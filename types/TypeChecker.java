@@ -34,6 +34,19 @@ public class TypeChecker implements NodeVisitor {
         return type.toString();
     }
 
+    private boolean typesMatch (Type expected, Type actual) {
+        if (actual == null) {
+            return false;
+        }
+        if (!expected.getClass().equals(actual.getClass())) {
+            return false;
+        }
+        if (expected instanceof ArrayType expectedArray && actual instanceof ArrayType actualArray) {
+            return expectedArray.equivalent(actualArray);
+        }
+        return true;
+    }
+
     /* 
      * Useful error strings:
      *
@@ -89,23 +102,26 @@ public class TypeChecker implements NodeVisitor {
 
     @Override
     public void visit (Computation node) {
-        throw new RuntimeException("implement visit (Computation)");
+        currentFunction = node.main();
+        node.variables().accept(this);
+        node.functions().accept(this);
+        node.mainStatementSequence().accept(this);
     }
 
-    @Override public void visit (BoolLiteral node) {  
-        // pass
+    @Override public void visit (BoolLiteral node) {
+        lastType = new BoolType();
     }
 
     @Override public void visit (IntegerLiteral node) {
-        // pass
+        lastType = new IntType();
     }
 
     @Override public void visit (FloatLiteral node) {
-        // pass
+        lastType = new FloatType();
     }
 
     @Override public void visit (AddressOf node) {
-        // pass
+        lastType = node.symbol().type();
     }
 
     @Override public void visit (ArrayIndex node) { 
@@ -194,14 +210,19 @@ public class TypeChecker implements NodeVisitor {
         Type lhs = typeOf(node.lhs());
         Type rhs = typeOf(node.rhs());
         Type result = lhs.assign(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (ArgumentList node) {
-
+        TypeList argTypes = new TypeList();
+        for (Expression e : node) {
+            argTypes.append(typeOf(e));
+        }
+        lastType = argTypes;
     }
 
     @Override public void visit (FunctionCall node) {
-
+        
     }
 
     @Override public void visit (IfStatement node) {
@@ -222,7 +243,7 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (WhileStatement node) {
-        Type cond = typeOf(node.expression());
+        Type cond = typeOf(node.condition());
 
         if (!(cond instanceof BoolType)) {
             reportError(
@@ -232,14 +253,11 @@ public class TypeChecker implements NodeVisitor {
             );
         }
 
-        node.statementSequence().accept(this);
-        if (node.elseStatementSequence() != null) {
-            node.elseStatementSequence().accept(this);
-        }
+        node.body().accept(this);
     }
 
     @Override public void visit (RepeatStatement node) {
-        Type cond = typeOf(node.expression());
+        Type cond = typeOf(node.condition());
 
         if (!(cond instanceof BoolType)) {
             reportError(
@@ -249,24 +267,24 @@ public class TypeChecker implements NodeVisitor {
             );
         }
 
-        node.statementSequence().accept(this);
+        node.body().accept(this);
     }
 
     @Override public void visit (ReturnStatement node) {
-        Type returnType = currentFunction.type();
+        Type expected = ((FuncType) currentFunction.type()).returnType();
         Type result = typeOf(node.expression());
 
-        if (!(result instanceof returnType)) {
+        if (!typesMatch(expected, result)) {
             reportError(
                 node.lineNumber(),
                 node.charPosition(),
-                "ReturnStat requires " + returnType.toString() + " not " + formatType(result) + "."
+                "ReturnStat requires " + formatType(expected) + " not " + formatType(result) + "."
             );
         }
     }
 
     @Override public void visit (StatementSequence node) {
-        for (Statement statement : node.statements()) {
+        for (Statement statement : node) {
             statement.accept(this);
         }
     }
@@ -281,12 +299,11 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (FunctionDeclaration node) {
-        currentFunction = node.symbol();
-        node.functionBody().accept(this);
+        
     }
 
     @Override public void visit (DeclarationList node) {
-        for (Declaration declaration : node.declarations()) {
+        for (Declaration declaration : node) {
             declaration.accept(this);
         }
     }
