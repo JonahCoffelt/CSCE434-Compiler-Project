@@ -7,6 +7,42 @@ public class TypeChecker implements NodeVisitor {
 
     private StringBuilder errorBuffer;
     private Symbol currentFunction;
+    private Type lastType;
+
+    private Type typeOf (Expression expr) {
+        lastType = null;
+        expr.accept(this);
+        return lastType;
+    }
+
+    // Reports result if it is an ErrorType, then returns it unchanged.
+    private Type checkResult (Node node, Type result) {
+        if (result instanceof ErrorType) {
+            reportError(node.lineNumber(), node.charPosition(), ((ErrorType) result).message());
+        }
+        return result;
+    }
+
+    // Tests print ErrorType as ErrorType(message), not ErrorType.toString() ("error").
+    private String formatType (Type type) {
+        if (type instanceof ErrorType) {
+            return "ErrorType(" + ((ErrorType) type).message() + ")";
+        }
+        return type.toString();
+    }
+
+    // Type the condition and require bool. statName is IfStat / WhileStat / RepeatStat.
+    // Child errors stay on the condition; this only reports the statement error.
+    private void requireBoolCondition (Node node, Expression condition, String statName) {
+        Type cond = typeOf(condition);
+        if (!(cond instanceof BoolType)) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                statName + " requires bool condition not " + formatType(cond) + "."
+            );
+        }
+    }
 
     /* 
      * Useful error strings:
@@ -77,55 +113,91 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (ArrayIndex node) { 
-
+        Type base = typeOf(node.base());
+        Type index = typeOf(node.index());
+        Type result = base.index(index);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Dereference node) {
-
+        Type operand = typeOf(node.expression());
+        Type result = operand.deref();
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (LogicalNot node) {
-
+        Type operand = typeOf(node.expr());
+        Type result = operand.not();
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Power node) {
-
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.pow(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Multiplication node) {
-
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.mul(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Division node) {
-
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.div(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Modulo node) {
-
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.mod(rhs);
+        lastType = checkResult(node, result);
     }
     
     @Override public void visit (LogicalAnd node) {
-
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.and(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Addition node) {
-        
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.add(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Subtraction node) {
-
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.sub(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (LogicalOr node) {
-        
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.or(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Relation node) {
-        
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.compare(rhs);
+        lastType = checkResult(node, result);
     }
 
     @Override public void visit (Assignment node) {
-
+        Type lhs = typeOf(node.lhs());
+        Type rhs = typeOf(node.rhs());
+        Type result = lhs.assign(rhs);
     }
 
     @Override public void visit (ArgumentList node) {
@@ -137,11 +209,24 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (IfStatement node) {
-        
+        Type cond = typeOf(node.expression());
+
+        if (!(cond instanceof BoolType)) {
+            reportError(
+                node.lineNumber(),
+                node.charPosition(),
+                "IfStat requires bool condition not " + formatType(cond) + "."
+            );
+        }
+
+        node.statementSequence().accept(this);
+        if (node.elseStatementSequence() != null) {
+            node.elseStatementSequence().accept(this);
+        }
     }
 
     @Override public void visit (WhileStatement node) {
-
+        
     }
 
     @Override public void visit (RepeatStatement node) {
