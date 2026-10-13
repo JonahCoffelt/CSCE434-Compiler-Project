@@ -72,6 +72,9 @@ public class IntType extends Type {
         if (source instanceof IntType) {
             return new IntType();
         }
+        if (source instanceof ErrorType errorType) {
+            return new ErrorType("Cannot assign int to ErrorType(" + errorType.message() + ").");
+        }
         return new ErrorType("Cannot assign " + source + " to int.");
     }
 

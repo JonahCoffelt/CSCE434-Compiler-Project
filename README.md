@@ -23,6 +23,11 @@ Run only parser tests
 make test parser
 ```
 
+Run only typechecking tests
+```bash
+make test types
+```
+
 ## Cleaning
 
 ```bash

@@ -307,12 +307,16 @@ public class Compiler {
         Token ident = expectRetrieve(Token.Kind.IDENT);
         Symbol sym = tryResolveVariable(ident);
         Token nameTok = sym.token();
+        
         Expression expr = new AddressOf(nameTok.lineNumber(), nameTok.charPosition(), sym);
+        List<Expression> indices = new ArrayList<>();
         while (have(Token.Kind.OPEN_BRACKET)) {
             expect(Token.Kind.OPEN_BRACKET);
-            Expression index = relExpr();
+            indices.add(relExpr());
             expect(Token.Kind.CLOSE_BRACKET);
-            expr = new ArrayIndex(nameTok.lineNumber(), nameTok.charPosition(), expr, index);
+        }
+        for (Expression index : indices) {
+            expr = new ArrayIndex(lineNumber(), charPosition(), expr, index);
         }
         return expr;
     }
@@ -449,20 +453,26 @@ public class Compiler {
     }
 
     private WhileStatement whileStat () {
+        int line = lineNumber();
+        int pos = charPosition();
+
         expect(Token.Kind.WHILE);
         Expression condition = relation();
         expect(Token.Kind.DO);
         StatementSequence body = statSeq();
         expect(Token.Kind.OD);
-        return new WhileStatement(lineNumber(), charPosition(), condition, body);
+        return new WhileStatement(line, pos, condition, body);
     }
 
     private RepeatStatement repeatStat () {
+        int line = lineNumber();
+        int pos = charPosition();
+
         expect(Token.Kind.REPEAT);
         StatementSequence body = statSeq();
         expect(Token.Kind.UNTIL);
         Expression condition = relation();
-        return new RepeatStatement(lineNumber(), charPosition(), condition, body);
+        return new RepeatStatement(line, pos, condition, body);
     }
 
     private ReturnStatement returnStat () {
@@ -520,14 +530,14 @@ public class Compiler {
         Type type = typeDecl();
         Token ident = expectRetrieve(Token.Kind.IDENT);
         Symbol symbol = tryDeclareVariable(ident, type);
-        list.addDeclaration(new VariableDeclaration(symbol));
+        list.addDeclaration(new VariableDeclaration(lineNumber(), charPosition(), symbol));
 
         // multiple variable declarations
         while (have(Token.Kind.COMMA)) {
             expect(Token.Kind.COMMA);
             ident = expectRetrieve(Token.Kind.IDENT);
             symbol = tryDeclareVariable(ident, type);
-            list.addDeclaration(new VariableDeclaration(symbol));
+            list.addDeclaration(new VariableDeclaration(lineNumber(), charPosition(), symbol));
         }
 
         expect(Token.Kind.SEMICOLON);
