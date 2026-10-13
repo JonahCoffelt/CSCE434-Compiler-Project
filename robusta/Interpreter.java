@@ -6,12 +6,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
 
 class Interpreter implements NodeVisitor {
 
     private InputStream in;
     private Object lastValue;
-    private final SymbolTable symbolTable;
     private Map<Symbol, Object> values = new HashMap<>();
     private boolean returned = false;
     private java.util.Scanner input;
@@ -119,17 +120,17 @@ class Interpreter implements NodeVisitor {
     // designator
     @Override
     public void visit(AddressOf node) {
-        
+        lastValue = load(node);
     }
 
     @Override
     public void visit(ArrayIndex node) {
-
+        lastValue = load(node);
     }
 
     @Override
     public void visit(Dereference node) {
-
+        lastValue = load(node);
     }
 
     // groupExpr
