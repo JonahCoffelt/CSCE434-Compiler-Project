@@ -1,9 +1,9 @@
 package robusta;
 
-import java.io.InputStream;
 import ast.*;
-import java.util.Map;
+import java.io.InputStream;
 import java.util.HashMap;
+import java.util.Map;
 
 class Interpreter implements NodeVisitor {
 
@@ -332,11 +332,13 @@ class Interpreter implements NodeVisitor {
     // computation
     @Override
     public void visit(DeclarationList node) {
-
+        
     }
 
     @Override
     public void visit(Computation node) {
-
+        node.variables().accept(this);
+        node.functions().accept(this);
+        node.mainStatementSequence().accept(this);
     }
 }
