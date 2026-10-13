@@ -299,7 +299,7 @@ class Interpreter implements NodeVisitor {
     // returnStat
     @Override
     public void visit(ReturnStatement node) {
-
+        
     }
 
     // statSeq
@@ -332,7 +332,9 @@ class Interpreter implements NodeVisitor {
     // computation
     @Override
     public void visit(DeclarationList node) {
-        
+        for (Declaration declaration : node.declarations()) {
+            declaration.accept(this);
+        }
     }
 
     @Override
