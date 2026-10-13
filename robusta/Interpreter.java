@@ -1,0 +1,338 @@
+package robusta;
+
+import java.io.InputStream;
+import ast.*;
+import java.util.Map;
+import java.util.HashMap;
+
+class Interpreter implements NodeVisitor {
+
+    private InputStream in;
+    private SymbolTable symbolTable;
+    private Object lastValue;
+    private Map<Symbol, Object> values = new HashMap<>();
+
+    public Interpreter(InputStream in, SymbolTable symbolTable) {
+        this.in = in;
+        this.symbolTable = symbolTable;
+    }
+
+    private Object valueOf(Expression expr) {
+        lastValue = null;
+        expr.accept(this);
+        return lastValue;
+    }
+
+    private Object load(Expression lvalue) {
+        if (lvalue instanceof AddressOf a) {
+            return values.get(a.symbol());
+        }
+        if (lvalue instanceof ArrayIndex ai) {
+            Object[] arr = (Object[]) load(ai.base());
+            int i = (Integer) valueOf(ai.index());
+            return arr[i];
+        }
+        throw new RuntimeException("Not an l-value: " + lvalue);
+    }
+
+    private void store(Expression lvalue, Object value) {
+        if (lvalue instanceof AddressOf a) {
+            values.put(a.symbol(), value);
+            return;
+        }
+        if (lvalue instanceof ArrayIndex ai) {
+            Object[] arr = (Object[]) load(ai.base());
+            int i = (Integer) valueOf(ai.index());
+            arr[i] = value;
+            return;
+        }
+        throw new RuntimeException("Not an l-value: " + lvalue);
+    }
+
+    // Arithmetic on runtime values, used by compound assignment (+=, ++, ...).
+    private Object apply(Token.Kind op, Object lhs, Object rhs) {
+        if (lhs instanceof Integer l && rhs instanceof Integer r) {
+            return switch (op) {
+                case ADD -> l + r;
+                case SUB -> l - r;
+                case MUL -> l * r;
+                case DIV -> l / r;
+                case MOD -> l % r;
+                case POW -> (int) Math.pow(l, r);
+                default  -> throw new RuntimeException("Bad arithmetic op: " + op);
+            };
+        }
+        float l = ((Number) lhs).floatValue();
+        float r = ((Number) rhs).floatValue();
+        return switch (op) {
+            case ADD -> l + r;
+            case SUB -> l - r;
+            case MUL -> l * r;
+            case DIV -> l / r;
+            case MOD -> l % r;
+            case POW -> (float) Math.pow(l, r);
+            default  -> throw new RuntimeException("Bad arithmetic op: " + op);
+        };
+    }
+
+    // literal
+    @Override
+    public void visit(BoolLiteral node) {
+        lastValue = Boolean.parseBoolean(node.token().lexeme());
+    }
+
+    @Override
+    public void visit(IntegerLiteral node) {
+        lastValue = Integer.parseInt(node.token().lexeme());
+    }
+
+    @Override
+    public void visit(FloatLiteral node) {
+        lastValue = Float.parseFloat(node.token().lexeme());
+    }
+
+    // designator
+    @Override
+    public void visit(AddressOf node) {
+        
+    }
+
+    @Override
+    public void visit(ArrayIndex node) {
+
+    }
+
+    @Override
+    public void visit(Dereference node) {
+
+    }
+
+    // groupExpr
+    @Override
+    public void visit(LogicalNot node) {
+        
+    }
+    
+    // powExpr
+    @Override
+    public void visit(Power node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        if (lhs instanceof Integer) {
+            lastValue = (int) Math.pow((Integer) lhs, (Integer) rhs);
+        } else {
+            lastValue = (float) Math.pow(((Number) lhs).floatValue(), ((Number) rhs).floatValue());
+        }
+    }
+
+    // multExpr
+    @Override
+    public void visit(Multiplication node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        if (lhs instanceof Integer) {
+            lastValue = (Integer) lhs * (Integer) rhs;
+        } else {
+            lastValue = ((Number) lhs).floatValue() * ((Number) rhs).floatValue();
+        }
+    }
+    
+    @Override
+    public void visit(Division node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        if (lhs instanceof Integer) {
+            lastValue = (Integer) lhs / (Integer) rhs;
+        } else {
+            lastValue = ((Number) lhs).floatValue() / ((Number) rhs).floatValue();
+        }
+    }
+
+    @Override
+    public void visit(Modulo node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        lastValue = (Integer) lhs % (Integer) rhs;
+    }
+    
+    @Override
+    public void visit(LogicalAnd node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        lastValue = (Boolean) lhs && (Boolean) rhs;
+    }
+
+    // addExpr
+    @Override
+    public void visit(Addition node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        if (lhs instanceof Integer) {
+            lastValue = (Integer) lhs + (Integer) rhs;
+        } else {
+            lastValue = ((Number) lhs).floatValue() + ((Number) rhs).floatValue();
+        }
+    }
+
+    @Override
+    public void visit(Subtraction node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        if (lhs instanceof Integer) {
+            lastValue = (Integer) lhs - (Integer) rhs;
+        } else {
+            lastValue = ((Number) lhs).floatValue() - ((Number) rhs).floatValue();
+        }
+    }
+
+    @Override
+    public void visit(LogicalOr node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        lastValue = (Boolean) lhs || (Boolean) rhs;
+    }
+    
+    // relExpr
+    @Override
+    public void visit(Relation node) {
+        Object lhs = valueOf(node.lhs());
+        Object rhs = valueOf(node.rhs());
+
+        switch (node.operator().kind()) {
+            case EQUAL_TO:
+                lastValue = lhs.equals(rhs);
+                break;
+            case NOT_EQUAL:
+                lastValue = !lhs.equals(rhs);
+                break;
+            case LESS_THAN:
+                if (lhs instanceof Integer) {
+                    lastValue = (Integer) lhs < (Integer) rhs;
+                } else {
+                    lastValue = ((Number) lhs).floatValue() < ((Number) rhs).floatValue();
+                }
+                break;
+            case GREATER_THAN:
+                if (lhs instanceof Integer) {
+                    lastValue = (Integer) lhs > (Integer) rhs;
+                } else {
+                    lastValue = ((Number) lhs).floatValue() > ((Number) rhs).floatValue();
+                }
+                break;
+            case LESS_EQUAL:
+                if (lhs instanceof Integer) {
+                    lastValue = (Integer) lhs <= (Integer) rhs;
+                } else {
+                    lastValue = ((Number) lhs).floatValue() <= ((Number) rhs).floatValue();
+                }
+                break;
+            case GREATER_EQUAL:
+                if (lhs instanceof Integer) {
+                    lastValue = (Integer) lhs >= (Integer) rhs;
+                } else {
+                    lastValue = ((Number) lhs).floatValue() >= ((Number) rhs).floatValue();
+                }
+                break;
+        }
+    }
+    
+    // assign
+    @Override
+    public void visit(Assignment node) {
+        Expression target = node.lhs();
+        Object result;
+
+        switch (node.assignOp().kind()) {
+            case ASSIGN     -> result = valueOf(node.rhs());
+            case UNI_INC    -> result = apply(Token.Kind.ADD, load(target), 1);
+            case UNI_DEC    -> result = apply(Token.Kind.SUB, load(target), 1);
+            case ADD_ASSIGN -> result = apply(Token.Kind.ADD, load(target), valueOf(node.rhs()));
+            case SUB_ASSIGN -> result = apply(Token.Kind.SUB, load(target), valueOf(node.rhs()));
+            case MUL_ASSIGN -> result = apply(Token.Kind.MUL, load(target), valueOf(node.rhs()));
+            case DIV_ASSIGN -> result = apply(Token.Kind.DIV, load(target), valueOf(node.rhs()));
+            case MOD_ASSIGN -> result = apply(Token.Kind.MOD, load(target), valueOf(node.rhs()));
+            case POW_ASSIGN -> result = apply(Token.Kind.POW, load(target), valueOf(node.rhs()));
+            default -> throw new RuntimeException("Bad assign op: " + node.assignOp());
+        }
+
+        store(target, result);
+    }
+
+    // funcCall
+    @Override
+    public void visit(ArgumentList node) {
+
+    }
+    
+    @Override
+    public void visit(FunctionCall node) {
+
+    }
+
+    // ifStat
+    @Override
+    public void visit(IfStatement node) {
+
+    }
+
+    // whileStat
+    @Override
+    public void visit(WhileStatement node) {
+        // pass
+    }
+
+    // repeatStat
+    @Override
+    public void visit(RepeatStatement node) {
+        // pass
+    }
+
+    // returnStat
+    @Override
+    public void visit(ReturnStatement node) {
+
+    }
+
+    // statSeq
+    @Override
+    public void visit(StatementSequence node) {
+
+    }
+
+    // varDecl
+    @Override
+    public void visit(VariableDeclaration node) {
+
+    }
+
+    // funcBody
+    @Override
+    public void visit(FunctionBody node) {
+        // pass
+    }
+
+    // funcDecl
+    @Override
+    public void visit(FunctionDeclaration node) {
+        // pass
+    }
+
+    // computation
+    @Override
+    public void visit(DeclarationList node) {
+
+    }
+
+    @Override
+    public void visit(Computation node) {
+
+    }
+}
