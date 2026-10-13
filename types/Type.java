@@ -19,6 +19,14 @@ public abstract class Type {
         return new ErrorType("Cannot subtract " + that + " from " + this + ".");
     }
 
+    public Type pow (Type that) {
+        return new ErrorType("Cannot raise " + this + " to the power of " + that + ".");
+    }
+
+    public Type mod (Type that) {
+        return new ErrorType("Cannot modulo " + this + " by " + that + ".");
+    }
+
     // boolean
     public Type and (Type that) {
         return new ErrorType("Cannot compute " + this + " and " + that + ".");

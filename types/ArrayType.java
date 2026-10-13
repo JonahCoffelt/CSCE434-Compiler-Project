@@ -42,4 +42,13 @@ public class ArrayType extends Type {
         // at least one has size
         return baseType.getClass().equals(that.baseType.getClass());
     }
+
+    //designator
+    @Override
+    public Type index(Type that) {
+        if (that instanceof IntType) {
+            return baseType;
+        }
+        return new ErrorType("Cannot index " + this + " with " + that + ".");
+    }
 }
