@@ -17,31 +17,21 @@ public class TypeChecker implements NodeVisitor {
 
     // Reports result if it is an ErrorType, then returns it unchanged.
     private Type checkResult (Node node, Type result) {
-        if (result instanceof ErrorType) {
-            reportError(node.lineNumber(), node.charPosition(), ((ErrorType) result).message());
+        if (result instanceof ErrorType errorType) {
+            reportError(node.lineNumber(), node.charPosition(), errorType.message());
         }
         return result;
     }
 
     // Tests print ErrorType as ErrorType(message), not ErrorType.toString() ("error").
     private String formatType (Type type) {
-        if (type instanceof ErrorType) {
-            return "ErrorType(" + ((ErrorType) type).message() + ")";
+        if (type == null) {
+            return "null";
+        }
+        if (type instanceof ErrorType errorType) {
+            return "ErrorType(" + errorType.message() + ")";
         }
         return type.toString();
-    }
-
-    // Type the condition and require bool. statName is IfStat / WhileStat / RepeatStat.
-    // Child errors stay on the condition; this only reports the statement error.
-    private void requireBoolCondition (Node node, Expression condition, String statName) {
-        Type cond = typeOf(condition);
-        if (!(cond instanceof BoolType)) {
-            reportError(
-                node.lineNumber(),
-                node.charPosition(),
-                statName + " requires bool condition not " + formatType(cond) + "."
-            );
-        }
     }
 
     /* 
@@ -79,8 +69,14 @@ public class TypeChecker implements NodeVisitor {
     }
 
     private void reportError (int lineNum, int charPos, String message) {
-        errorBuffer.append("TypeError(" + lineNum + "," + charPos + ")");
-        errorBuffer.append("[" + message + "]" + "\n");
+        errorBuffer.append("TypeError(");
+        errorBuffer.append(lineNum);
+        errorBuffer.append(",");
+        errorBuffer.append(charPos);
+        errorBuffer.append(")");
+        errorBuffer.append("[");
+        errorBuffer.append(message);
+        errorBuffer.append("]\n");
     }
 
     public boolean hasError () {
