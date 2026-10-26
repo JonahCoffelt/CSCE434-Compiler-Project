@@ -71,6 +71,12 @@ public class Compiler {
         Computation root = null;
         try {
             root = computation();
+            // functions may be called before they are declared, so check calls last
+            for (Token ident : calledFunctions) {
+                if (symbolTable.lookupAll(ident.lexeme()).isEmpty()) {
+                    reportResolveSymbolError(ident.lexeme(), ident.lineNumber(), ident.charPosition());
+                }
+            }
         }
         catch (QuitParseException q) {
             // errors already recorded
@@ -85,12 +91,6 @@ public class Compiler {
     public void interpret(InputStream in) {
         Interpreter interpreter = new Interpreter(in);
         interpreter.interpret(ast != null ? ast : genAST());
-        // initSymbolTable();
-        // try {
-        //     computation();
-        // }
-        // catch (QuitParseException q) {
-        // }
     }
 
     public int[] compile () {
@@ -106,6 +106,8 @@ public class Compiler {
 
     // SymbolTable Management =====================================================
     private SymbolTable symbolTable;
+
+    private final List<Token> calledFunctions = new ArrayList<>();
 
     private void initSymbolTable () {
         symbolTable = new SymbolTable();
@@ -319,8 +321,9 @@ public class Compiler {
             indices.add(relExpr());
             expect(Token.Kind.CLOSE_BRACKET);
         }
-        for (Expression index : indices) {
-            expr = new ArrayIndex(lineNumber(), charPosition(), expr, index);
+        // apply the last index first, matching typeDecl (outermost ArrayType holds the last size)
+        for (int i = indices.size() - 1; i >= 0; i--) {
+            expr = new ArrayIndex(lineNumber(), charPosition(), expr, indices.get(i));
         }
         return expr;
     }
@@ -420,6 +423,7 @@ public class Compiler {
         int pos = charPosition();
         expect(Token.Kind.CALL);
         Token ident = expectRetrieve(Token.Kind.IDENT);
+        calledFunctions.add(ident);
         expect(Token.Kind.OPEN_PAREN);
 
         ArgumentList args = new ArgumentList(line, pos);
@@ -441,6 +445,8 @@ public class Compiler {
     }
 
     private IfStatement ifStat () {
+        int line = lineNumber();
+        int pos = charPosition();
         expect(Token.Kind.IF);
         Expression condition = relation();
         expect(Token.Kind.THEN);
@@ -453,7 +459,7 @@ public class Compiler {
         }
 
         expect(Token.Kind.FI);
-        return new IfStatement(lineNumber(), charPosition(), condition, thenSequence, elseSequence);    
+        return new IfStatement(line, pos, condition, thenSequence, elseSequence);    
     }
 
     private WhileStatement whileStat () {
@@ -480,6 +486,8 @@ public class Compiler {
     }
 
     private ReturnStatement returnStat () {
+        int line = lineNumber();
+        int pos = charPosition();
         expect(Token.Kind.RETURN);
         Expression expr = null;
 
@@ -487,7 +495,7 @@ public class Compiler {
         if (have(NonTerminal.REL_EXPR)) {
             expr = relExpr();
         }
-        return new ReturnStatement(lineNumber(), charPosition(), expr);
+        return new ReturnStatement(line, pos, expr);
     }
 
     private Statement statement () {

@@ -39,7 +39,9 @@ public class ArrayType extends Type {
             return false;
         }
 
-        // at least one has size
+        if (baseType instanceof ArrayType baseArray) {
+            return that.baseType instanceof ArrayType thatBase && baseArray.equivalent(thatBase);
+        }
         return baseType.getClass().equals(that.baseType.getClass());
     }
 
@@ -50,5 +52,19 @@ public class ArrayType extends Type {
             return baseType;
         }
         return new ErrorType("Cannot index " + this + " with " + that + ".");
+    }
+
+    @Override
+    public Type deref() {
+        return this;
+    }
+
+    // statements
+    @Override
+    public Type assign(Type source) {
+        if (source instanceof ArrayType sourceArray && equivalent(sourceArray)) {
+            return this;
+        }
+        return super.assign(source);
     }
 }

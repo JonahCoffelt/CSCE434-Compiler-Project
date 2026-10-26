@@ -26,13 +26,9 @@ public class TypeChecker implements NodeVisitor {
         return result;
     }
 
-    // Tests print ErrorType as ErrorType(message), not ErrorType.toString() ("error").
     private String formatType (Type type) {
         if (type == null) {
             return "null";
-        }
-        if (type instanceof ErrorType errorType) {
-            return "ErrorType(" + errorType.message() + ")";
         }
         if (type instanceof TypeList typeList) {
             StringBuilder sb = new StringBuilder("TypeList(");
@@ -62,6 +58,10 @@ public class TypeChecker implements NodeVisitor {
             }
         }
         return null;
+    }
+
+    private boolean isNegativeLiteral (Expression expr) {
+        return expr instanceof IntegerLiteral literal && Integer.parseInt(literal.token().lexeme()) < 0;
     }
 
     private String arrayRootName (Expression expr) {
@@ -146,6 +146,7 @@ public class TypeChecker implements NodeVisitor {
         currentFunction = node.main();
         node.variables().accept(this);
         node.functions().accept(this);
+        currentFunction = node.main();
         node.mainStatementSequence().accept(this);
     }
 
@@ -167,13 +168,6 @@ public class TypeChecker implements NodeVisitor {
 
     @Override public void visit (ArrayIndex node) { 
         Type base = typeOf(node.base());
-
-        // bad base type
-        if (base instanceof ErrorType errorBase) {
-            lastType = errorBase;
-            return;
-        }
-
         Type index = typeOf(node.index());
         Type result = base.index(index);
         if (!(result instanceof ErrorType) && base instanceof ArrayType arrayType) {
@@ -206,6 +200,9 @@ public class TypeChecker implements NodeVisitor {
         Type lhs = typeOf(node.lhs());
         Type rhs = typeOf(node.rhs());
         Type result = lhs.pow(rhs);
+        if (isNegativeLiteral(node.lhs()) || isNegativeLiteral(node.rhs())) {
+            result = new ErrorType("Cannot raise to a negative literal base or exponent.");
+        }
         lastType = checkResult(node, result);
     }
 
@@ -220,6 +217,9 @@ public class TypeChecker implements NodeVisitor {
         Type lhs = typeOf(node.lhs());
         Type rhs = typeOf(node.rhs());
         Type result = lhs.div(rhs);
+        if (node.rhs() instanceof IntegerLiteral literal && Integer.parseInt(literal.token().lexeme()) == 0) {
+            result = new ErrorType("Cannot divide by zero.");
+        }
         lastType = checkResult(node, result);
     }
 
@@ -295,23 +295,12 @@ public class TypeChecker implements NodeVisitor {
             }
         }
 
-        if (matches.isEmpty()) {
-            reportError(
-                node.lineNumber(),
-                node.charPosition(),
-                "Call with args " + formatType(argTypes) + " matches no function signature."
-            );
-            lastType = new ErrorType("no matching function signature");
-        } else if (matches.size() > 1) {
-            reportError(
-                node.lineNumber(),
-                node.charPosition(),
-                "Call with args " + formatType(argTypes) + " matches multiple function signatures."
-            );
-            lastType = new ErrorType("multiple matching function signatures");
-        } else {
+        if (matches.size() == 1) {
             lastType = matches.get(0).returnType();
+            return;
         }
+        String problem = matches.isEmpty() ? "matches no function signature." : "matches multiple function signatures.";
+        lastType = checkResult(node, new ErrorType("Call with args " + formatType(argTypes) + " " + problem));
     }
 
     @Override public void visit (IfStatement node) {
@@ -368,7 +357,7 @@ public class TypeChecker implements NodeVisitor {
                 reportError(
                     node.lineNumber(),
                     node.charPosition(),
-                    "ReturnStat requires " + formatType(expected) + " not null."
+                    "Function " + currentFunction.name() + " returns void instead of " + formatType(expected) + "."
                 );
             }
             return;
@@ -381,7 +370,7 @@ public class TypeChecker implements NodeVisitor {
             reportError(
                 node.lineNumber(),
                 node.charPosition(),
-                "ReturnStat requires " + formatType(expected) + " not " + formatType(result) + "."
+                "Function " + currentFunction.name() + " returns " + formatType(result) + " instead of " + formatType(expected) + "."
             );
         }
     }

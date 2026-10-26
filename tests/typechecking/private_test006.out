@@ -11,4 +11,3 @@ TypeError(25,22)[Cannot index bool[10] with bool.]
 TypeError(25,5)[Cannot assign bool to ErrorType(Cannot index bool[10] with bool.).]
 TypeError(26,14)[Array Index Out of Bounds : 10 for array arr2]
 TypeError(26,5)[Cannot assign bool to ErrorType(Array Index Out of Bounds : 10 for array arr2).]
-

@@ -8,4 +8,3 @@ TypeError(43,14)[Cannot add ErrorType(Cannot add bool to int.) to int.]
 TypeError(43,5)[WhileStat requires bool condition not ErrorType(Cannot add ErrorType(Cannot add bool to int.) to int.).]
 TypeError(48,5)[IfStat requires bool condition not int.]
 TypeError(63,5)[RepeatStat requires bool condition not int.]
-

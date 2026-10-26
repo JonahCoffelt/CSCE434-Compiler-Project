@@ -118,7 +118,22 @@ class Interpreter implements NodeVisitor {
 
     @Override
     public void visit(FloatLiteral node) {
-        lastValue = Float.parseFloat(node.token().lexeme());
+        lastValue = toHalfPrecision(Float.parseFloat(node.token().lexeme()));
+    }
+
+    // Number literals are 16-bit (DLX format), so float literals are rounded to IEEE half precision.
+    private static float toHalfPrecision(float f) {
+        if (f == 0.0f || Float.isNaN(f) || Float.isInfinite(f)) {
+            return f;
+        }
+        if (Math.abs(f) < 0x1.0p-14f) { // subnormal in half precision
+            return (float) (Math.rint(f * 0x1.0p24) * 0x1.0p-24);
+        }
+        // keep 10 of the 23 mantissa bits, rounding to nearest even
+        int bits = Float.floatToIntBits(f);
+        bits += 0xFFF + ((bits >> 13) & 1);
+        bits &= 0xFFFFE000;
+        return Float.intBitsToFloat(bits);
     }
 
     // designator
@@ -187,7 +202,7 @@ class Interpreter implements NodeVisitor {
         Object lhs = valueOf(node.lhs());
         Object rhs = valueOf(node.rhs());
 
-        lastValue = (Integer) lhs % (Integer) rhs;
+        lastValue = apply(Token.Kind.MOD, lhs, rhs);
     }
     
     @Override
@@ -314,7 +329,7 @@ class Interpreter implements NodeVisitor {
         switch (node.function().lexeme()) {
             case "readInt"   -> { System.out.print("int? ");           lastValue = input.nextInt(); }
             case "readFloat" -> { System.out.print("float? ");         lastValue = input.nextFloat(); }
-            case "readBool"  -> { System.out.print("bool? "); lastValue = input.nextBoolean(); }
+            case "readBool"  -> { System.out.print("true or false? "); lastValue = input.nextBoolean(); }
             case "printInt", "printBool" -> System.out.print(args.get(0) + " ");
             case "printFloat" -> System.out.print(String.format("%.2f ", (Float) args.get(0)));
             case "println"   -> System.out.println();

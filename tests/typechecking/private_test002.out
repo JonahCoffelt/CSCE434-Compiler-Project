@@ -23,4 +23,3 @@ TypeError(35,10)[Cannot compare int with bool.]
 TypeError(35,21)[Cannot compare int with bool.]
 TypeError(35,15)[Cannot compute ErrorType(Cannot compare int with bool.) and ErrorType(Cannot compare int with bool.).]
 TypeError(35,5)[IfStat requires bool condition not ErrorType(Cannot compute ErrorType(Cannot compare int with bool.) and ErrorType(Cannot compare int with bool.).).]
-

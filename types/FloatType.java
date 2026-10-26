@@ -43,6 +43,14 @@ public class FloatType extends Type {
         return new ErrorType("Cannot raise float to the power of " + that + ".");
     }
 
+    @Override
+    public Type mod (Type that) {
+        if (that instanceof FloatType) {
+            return new FloatType();
+        }
+        return new ErrorType("Cannot modulo float by " + that + ".");
+    }
+
     // relational
     @Override 
     public Type compare (Type that) {

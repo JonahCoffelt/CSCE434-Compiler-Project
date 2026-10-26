@@ -89,19 +89,12 @@ public class SymbolTable {
             return sym;
         }
 
-        // handle function overloading
+        // functions may be overloaded, and may share a name with a variable
         if (type instanceof FuncType newFunc) {
-            boolean anyFunc = false;
             for (Symbol s : existing) {
-                if (s.type() instanceof FuncType oldFunc) {
-                    anyFunc = true;
-                    if (newFunc.signatureEquivalent(oldFunc)) {
-                        throw new RedeclarationError(token.lexeme());
-                    }
+                if (s.type() instanceof FuncType oldFunc && newFunc.signatureEquivalent(oldFunc)) {
+                    throw new RedeclarationError(token.lexeme());
                 }
-            }
-            if (!anyFunc) {
-                throw new RedeclarationError(token.lexeme());
             }
             Symbol sym = new Symbol(token, type);
             existing.add(sym);

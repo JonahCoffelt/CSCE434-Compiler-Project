@@ -2,8 +2,7 @@ Error type-checking file.
 TypeError(24,5)[Cannot assign int[][][] to int[2][2].]
 TypeError(26,5)[Call with args TypeList(int[2][2]) matches no function signature.]
 TypeError(31,16)[Array Index Out of Bounds : 2 for array a]
-TypeError(31,5)[Cannot assign int to ErrorType(Array Index Out of Bounds : 2 for array a).]
-TypeError(31,16)[Array Index Out of Bounds : 2 for array a]
-TypeError(31,5)[Cannot assign int to ErrorType(Array Index Out of Bounds : 2 for array a).]
+TypeError(31,16)[Cannot index ErrorType(Array Index Out of Bounds : 2 for array a) with int.]
+TypeError(31,16)[Cannot index ErrorType(Cannot index ErrorType(Array Index Out of Bounds : 2 for array a) with int.) with int.]
+TypeError(31,5)[Cannot assign int to ErrorType(Cannot index ErrorType(Cannot index ErrorType(Array Index Out of Bounds : 2 for array a) with int.) with int.).]
 TypeError(40,5)[Call with args TypeList(int[2][2]) matches no function signature.]
-

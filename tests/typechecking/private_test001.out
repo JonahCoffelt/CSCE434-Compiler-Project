@@ -1,14 +1,13 @@
 Error type-checking file.
 TypeError(25,5)[Cannot assign int to bool.]
 TypeError(26,5)[Cannot assign int to bool.]
-TypeError(31,13)[Cannot raise -10 to the power of 0.]
-TypeError(31,5)[Cannot assign ErrorType(Cannot raise -10 to the power of 0.) to int.]
-TypeError(32,11)[Cannot raise 1 to the power of -1.]
-TypeError(32,5)[Cannot assign ErrorType(Cannot raise 1 to the power of -1.) to int.]
+TypeError(31,13)[Cannot raise to a negative literal base or exponent.]
+TypeError(31,5)[Cannot assign ErrorType(Cannot raise to a negative literal base or exponent.) to int.]
+TypeError(32,11)[Cannot raise to a negative literal base or exponent.]
+TypeError(32,5)[Cannot assign ErrorType(Cannot raise to a negative literal base or exponent.) to int.]
 TypeError(34,11)[Cannot divide by zero.]
 TypeError(34,5)[Cannot assign ErrorType(Cannot divide by zero.) to int.]
 TypeError(35,11)[Cannot add bool to int.]
 TypeError(35,5)[Cannot assign ErrorType(Cannot add bool to int.) to int.]
 TypeError(36,11)[Cannot modulo int by bool.]
 TypeError(36,5)[Cannot assign ErrorType(Cannot modulo int by bool.) to int.]
-
