@@ -1,0 +1,36 @@
+// expressions
+
+main
+
+int a, b, c, d, e, f;
+bool x, y, z;
+
+{
+    a = call readInt();
+    b = call readInt();
+    c = call readInt();
+    d = call readInt();
+    e = call readInt();
+
+    if (a ^ b * c + d < e) then
+        call printInt(a ^ b * c + d );
+    else
+        call printInt(e);
+    fi;
+
+    a = call readInt();
+    b = call readInt();
+    c = call readInt();
+    d = call readInt();
+    e = call readInt();
+    x = call readBool();
+    y = call readBool();
+    z = call readBool();
+
+    call printInt(a * b ^ c / d - e * a * b % e * 2 + 3);
+    call printFloat(x and y + not a / x - y + true);
+
+    a = (a + b) * x;
+    b = c;
+    c = a;
+}.

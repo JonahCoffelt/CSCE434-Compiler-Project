@@ -1,0 +1,25 @@
+// boolean arithmetic and assignment
+main
+
+bool x, x_1, x_2;
+
+{
+    x_1 = true; x_2 = true;
+    x = not (x_1 and x_2);
+    call printBool(x);
+
+    if((not (call readBool())) and (call readBool())) then
+        call printBool(x_1);
+    else
+        call printBool(x_2);
+    fi;
+
+    if((call readBool()) or (call readBool())) then
+        call printBool(x_1);
+    else
+        call printBool(x_2);
+    fi;
+
+    call printBool( true and false );
+
+}.

@@ -1,0 +1,8 @@
+Error type-checking file.
+TypeError(19,12)[Call with args TypeList(bool) matches no function signature.]
+TypeError(19,47)[Cannot add bool to int.]
+TypeError(19,36)[Call with args TypeList(ErrorType(Cannot add bool to int.)) matches no function signature.]
+TypeError(19,34)[Cannot add ErrorType(Call with args TypeList(bool) matches no function signature.) to ErrorType(Call with args TypeList(ErrorType(Cannot add bool to int.)) matches no function signature.).]
+TypeError(19,5)[Function fib returns ErrorType(Cannot add ErrorType(Call with args TypeList(bool) matches no function signature.) to ErrorType(Call with args TypeList(ErrorType(Cannot add bool to int.)) matches no function signature.).) instead of int.]
+TypeError(25,5)[Call with args TypeList(int) matches no function signature.]
+

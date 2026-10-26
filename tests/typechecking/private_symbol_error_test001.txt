@@ -1,0 +1,41 @@
+// Local variables in depth
+main
+int a;
+
+function f2(int n) : int
+{
+    in = n;
+    return n;
+};
+
+function f1(int n) : int
+{
+    int in;
+    call f2(n);
+    return n;
+};
+
+function f3(int n) : int
+{
+    int a;
+    a = n;
+    return a;
+};
+
+function print (int n) : void // Declaring function parameter as local variable
+{
+    int n;
+    call printInt(n);
+};
+
+function printline () : void // No params
+{
+    call println();
+};
+
+{
+    a = 2;
+    call f1(a);
+    call f3(a);
+    call print(a);
+}.

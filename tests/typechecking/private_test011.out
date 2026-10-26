@@ -1,0 +1,5 @@
+Error type-checking file.
+TypeError(15,5)[Cannot assign int to bool.]
+TypeError(19,5)[Call with args TypeList(bool) matches no function signature.]
+TypeError(26,5)[Call with args TypeList(bool) matches no function signature.]
+

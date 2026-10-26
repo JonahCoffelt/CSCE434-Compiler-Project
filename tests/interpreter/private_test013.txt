@@ -1,0 +1,36 @@
+main
+
+int x,y,z;
+bool equiv, b;
+
+{
+    y = call readInt(); //y=20
+
+    x = call readInt(); // 5
+    call printInt(x);
+    x++; //x=6;
+    call printInt(x);
+
+    x--; // x = 5
+    z = x*y; //z=100
+    x = x + 12 * 3 - 35; // x = 6
+    x += y; //x=26
+    x -= 1; //x=25;
+    x *= 4; //x=100
+    x /= y; //x=5
+    call printInt(x);
+    z %= x+1; //z=4
+    call printInt(z);
+    x ^= z; //x=625
+    call printInt(x);
+    call println();
+
+    equiv = x == z;
+    call printBool(equiv); //true
+    b = y > x;
+    call printBool(b); //false
+    b = z <= y;
+    call printBool(b); //true
+    b = y != y;
+    call printBool(b); // false
+}.

@@ -1,0 +1,40 @@
+// More Expressions
+main
+
+int a, b, c;
+bool x, y, z;
+bool res;
+
+{
+    x = y + a;
+    x = a + y;
+    y = a - y;
+    y = a * y;
+    y = a / y;
+    y = a % y;
+    y = a % 0;
+    y = a ^ x;
+
+    a += 1;
+    a *= 6;
+    a++;
+    a--;
+
+    a = a and x;
+    a = a or x;
+    a = not x;
+
+    x = a < b;
+    x = a > b;
+    x = a <= b;
+    x = a >= b;
+    x = a == b;
+    x = a != b;
+
+
+    if((a==y) and (b==z)) then
+        call printInt(a);
+    else
+        call printInt(a);
+    fi;
+}.

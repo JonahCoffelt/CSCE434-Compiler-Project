@@ -1,0 +1,26 @@
+// #vars > #regs
+main
+
+int one, two, three, four, five;
+float six, seven, eight, nine, ten;
+bool tru, fals;
+
+{
+    one = call readInt();
+    two = call readInt();
+    three = call readInt();
+    four = call readInt();
+    five = call readInt();
+    six = call readFloat();
+    seven = call readFloat();
+    eight = call readFloat();
+    nine = call readFloat();
+    ten = call readFloat();
+    tru = call readBool();
+    fals = call readBool();
+    call printInt( one + two + three + four + five);
+    call printFloat( six + seven + eight + nine + ten);
+    call printBool( tru);
+    call printBool( fals);
+
+}.

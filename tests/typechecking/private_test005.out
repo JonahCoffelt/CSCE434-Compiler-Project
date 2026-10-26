@@ -1,0 +1,11 @@
+Error type-checking file.
+TypeError(32,8)[Cannot negate int.]
+TypeError(32,5)[IfStat requires bool condition not ErrorType(Cannot negate int.).]
+TypeError(41,5)[WhileStat requires bool condition not int.]
+TypeError(42,5)[WhileStat requires bool condition not float.]
+TypeError(43,12)[Cannot add bool to int.]
+TypeError(43,14)[Cannot add ErrorType(Cannot add bool to int.) to int.]
+TypeError(43,5)[WhileStat requires bool condition not ErrorType(Cannot add ErrorType(Cannot add bool to int.) to int.).]
+TypeError(48,5)[IfStat requires bool condition not int.]
+TypeError(63,5)[RepeatStat requires bool condition not int.]
+

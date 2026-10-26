@@ -1,0 +1,27 @@
+main
+
+int input;
+
+function fib (int n) : int
+{
+
+    bool b;
+
+    if (n < 0) then
+        return -1;
+    fi;
+
+    if (n <= 1) then
+        return n;
+    fi;
+    b = true;
+
+    return call fib(b and false) + call fib(b + 1);
+};
+
+{
+    input = call readInt();
+    call printInt(call fib(input));
+    call printBool(call fib(input));
+    call println();
+}.

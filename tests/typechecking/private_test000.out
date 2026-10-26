@@ -1,0 +1,6 @@
+Error type-checking file.
+TypeError(20,5)[Cannot assign int[10] to int[10][10].]
+TypeError(21,15)[Cannot index int with int.]
+TypeError(21,5)[Cannot assign int to ErrorType(Cannot index int with int.).]
+TypeError(22,5)[Cannot assign int[10][10] to int[10].]
+

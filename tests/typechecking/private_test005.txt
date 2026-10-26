@@ -1,0 +1,67 @@
+// Conditions must be bool
+
+main
+int a,b,c; int m,n,o; bool x,y,z;
+
+function f1() : bool
+{
+    return true;
+};
+
+function positive(int n) : bool
+{
+    if(n>0) then
+        return true;
+    fi;
+    return false;
+};
+
+{
+    a = call readInt();
+    b = call readInt();
+    c = call readInt();
+
+    m = call readInt();
+    n = call readInt();
+    o = call readInt();
+
+    x = call readBool();
+    y = call readBool();
+    z = call readBool();
+
+    if(not (a+b-c)) then
+        call printInt(a+b);
+    fi;
+
+    if(not (((a+b)>(b+c)) and ((m+n)>(n+o)))) then // valid
+        call println();
+    fi;
+
+    while(true) do call println(); return; od;
+    while(1) do call println(); return; od;
+    while(1.0) do call println(); return; od;
+    while(z+m+n) do call println(); return; od;
+
+    if(call readBool()) then
+        call println();
+    fi;
+    if(call readInt()) then
+        call println();
+    fi;
+    if(call readInt() > call readInt()) then
+        call println();
+    fi;
+
+    repeat
+        call println();
+    until (call f1());
+
+    repeat
+        a++; b++;
+    until (call positive(a) and call positive(b));
+
+    repeat
+        a++; b++;
+    until (a+b);
+
+}.

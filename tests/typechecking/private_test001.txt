@@ -1,0 +1,39 @@
+// Expressions
+main
+
+int a, b, c;
+bool x;
+bool y;
+
+{
+    a = 5;
+
+    a++;
+
+    b = (a - 1) % 4;
+
+    c = a + b;
+
+    c %= 5;
+
+    c--;
+
+    c = 2;
+    c *= (a + b) / (3 * c);
+
+    c *= (a + b) ^ 6;
+    x = c;
+    y = (a + b) ^ 6;
+
+    c = -19;
+    b = c ^ c;
+    a = 0 ^ 0;
+    a = -10 ^ 0;
+    a = 1 ^ -1;
+    a = -1 / -1;
+    a = c / 0;
+    a = x + a;
+    a = a % true;
+    call printInt(2 / 3);
+
+}.

@@ -1,0 +1,24 @@
+// Float Arithmetic
+
+// Float Arithmetic
+main
+
+float pi, r, r_new, area, circumference, halfc;
+
+{
+    pi = 3.14;
+    r = call readFloat();
+
+    area = pi * r *  r;
+    circumference = 2.0 * pi * r;
+    halfc = circumference / 2.0 ;
+
+    r_new = area / pi / r;
+
+    call printFloat(r);
+    call printFloat(area);
+    call printFloat(circumference);
+    call printFloat(halfc + halfc);
+    call printFloat(r_new - r_new);
+    call printFloat(r_new % 0.3);
+}.

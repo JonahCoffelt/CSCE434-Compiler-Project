@@ -25,7 +25,7 @@ ifeq ($(TEST_FILTER),)
   RUN_PARSER      := 1
   RUN_SCANNER     := 1
   RUN_TYPES       := 1
-  RUN_INTERPRETER := 0
+  RUN_INTERPRETER := 1
 else
   RUN_PARSER      := $(if $(filter parser,$(TEST_FILTER)),1,0)
   RUN_SCANNER     := $(if $(filter scanner,$(TEST_FILTER)),1,0)

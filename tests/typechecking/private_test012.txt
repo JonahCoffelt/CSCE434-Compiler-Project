@@ -1,0 +1,22 @@
+main
+
+int i;
+int[45] fib;
+
+{
+    fib[0] = 0;
+    fib[1] = 1;
+    i = 2;
+    while (i < 45) do
+        fib[i] = fib[i - 1] + fib[i - 2];
+        i++;
+    od;
+
+    i = 0;
+    repeat
+        call printInt(i);
+        call printInt(fib[i]);
+        call println();
+        i++;
+    until (i >= 45);
+}.

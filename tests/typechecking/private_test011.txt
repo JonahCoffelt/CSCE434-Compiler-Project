@@ -1,0 +1,27 @@
+// function call type
+main
+
+function writeInt (int x) : void
+{
+    call printInt(x);
+    call println();
+    x = 5;
+};
+
+function inbetween () : bool
+{
+    bool b;
+
+    b = call readInt();
+    call printBool(b);
+    call println();
+
+    call printInt(b);
+    call println();
+
+    return b;
+};
+
+{
+    call writeInt(call inbetween());
+}.

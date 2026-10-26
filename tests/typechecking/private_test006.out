@@ -1,0 +1,14 @@
+Error type-checking file.
+TypeError(16,13)[Cannot index bool[5][6] with bool.]
+TypeError(16,5)[Cannot assign bool to ErrorType(Cannot index bool[5][6] with bool.).]
+TypeError(17,13)[Cannot index bool[10] with bool.]
+TypeError(17,5)[Cannot assign int to ErrorType(Cannot index bool[10] with bool.).]
+TypeError(19,5)[Cannot assign int to bool.]
+TypeError(21,5)[Cannot assign int to bool.]
+TypeError(23,17)[Array Index Out of Bounds : -4 for array arr1]
+TypeError(23,5)[Cannot assign bool to ErrorType(Array Index Out of Bounds : -4 for array arr1).]
+TypeError(25,22)[Cannot index bool[10] with bool.]
+TypeError(25,5)[Cannot assign bool to ErrorType(Cannot index bool[10] with bool.).]
+TypeError(26,14)[Array Index Out of Bounds : 10 for array arr2]
+TypeError(26,5)[Cannot assign bool to ErrorType(Array Index Out of Bounds : 10 for array arr2).]
+

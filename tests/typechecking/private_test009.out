@@ -1,0 +1,10 @@
+Error type-checking file.
+TypeError(31,37)[Cannot divide int by bool.]
+TypeError(31,41)[Cannot subtract bool from ErrorType(Cannot divide int by bool.).]
+TypeError(31,45)[Cannot add ErrorType(Cannot subtract bool from ErrorType(Cannot divide int by bool.).) to bool.]
+TypeError(31,31)[Cannot negate ErrorType(Cannot add ErrorType(Cannot subtract bool from ErrorType(Cannot divide int by bool.).) to bool.).]
+TypeError(31,29)[Cannot add bool to ErrorType(Cannot negate ErrorType(Cannot add ErrorType(Cannot subtract bool from ErrorType(Cannot divide int by bool.).) to bool.).).]
+TypeError(31,5)[Call with args TypeList(ErrorType(Cannot add bool to ErrorType(Cannot negate ErrorType(Cannot add ErrorType(Cannot subtract bool from ErrorType(Cannot divide int by bool.).) to bool.).).)) matches no function signature.]
+TypeError(33,17)[Cannot multiply int with bool.]
+TypeError(33,5)[Cannot assign ErrorType(Cannot multiply int with bool.) to int.]
+

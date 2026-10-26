@@ -1,0 +1,16 @@
+// Comments Test
+main
+
+int j; float k;
+bool l;
+{
+    j = 10;
+    // Code within comment j = 20;
+    // Code within comment j = 30;
+    l = false;
+    j = 1;
+    k = 10.0;
+    call printInt(j);
+    call printFloat(k);
+    call printBool(l);
+}.

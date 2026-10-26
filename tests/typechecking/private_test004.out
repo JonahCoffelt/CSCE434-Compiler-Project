@@ -1,0 +1,5 @@
+Error type-checking file.
+TypeError(23,5)[Function f1 returns int instead of void.]
+TypeError(40,14)[Cannot add int to bool.]
+TypeError(40,5)[Call with args TypeList(ErrorType(Cannot add int to bool.)) matches no function signature.]
+

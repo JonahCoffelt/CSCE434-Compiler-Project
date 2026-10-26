@@ -1,0 +1,5 @@
+DeclareSymbolError(25,10)[testReturn already exists.]
+ResolveSymbolError(27,25)[Could not find num.]
+ResolveSymbolError(37,9)[Could not find sum.]
+ResolveSymbolError(38,17)[Could not find non_existence.]
+

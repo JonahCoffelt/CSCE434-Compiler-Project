@@ -1,0 +1,41 @@
+// Leap Year
+main
+int year;
+{
+    year = call readInt();
+    if ((year % 400 == 0) and (year % 100 == 0)) then
+        call printBool(true);
+
+    else
+        if ((year % 4 ==0) and (year % 100 != 0)) then
+            call printBool(true);
+        else
+            call printBool(false);
+        fi;
+    fi;
+
+    year = call readInt();
+    if ((year % 400 == 0) and (year % 100 == 0)) then
+        call printBool(true);
+
+    else
+        if ((year % 4 ==0) and (year % 100 != 0)) then
+            call printBool(true);
+        else
+            call printBool(false);
+        fi;
+    fi;
+
+    year = call readInt();
+    if ((year % 400 == 0) and (year % 100 == 0)) then
+        call printBool(true);
+
+    else
+        if ((year % 4 ==0) and (year % 100 != 0)) then
+            call printBool(true);
+        else
+            call printBool(false);
+        fi;
+    fi;
+
+}.

@@ -1,0 +1,15 @@
+// Arithmetic
+main
+
+int a, b, c, d, e, f;
+
+{
+    a = call readInt();
+    b = call readInt();
+    c = call readInt();
+    d = call readInt();
+    e = call readInt();
+    f = call readInt();
+
+    call printInt(a + b * c - d ^ e % 2 * f);
+}.

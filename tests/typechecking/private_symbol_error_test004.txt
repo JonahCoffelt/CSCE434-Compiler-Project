@@ -1,0 +1,42 @@
+main
+
+int num1, num2;
+
+function testReturn () : int
+{
+    return 434;
+};
+
+function testReturn (int i) : int
+{
+    if (call testReturn()) then
+        i++;
+    else
+        i--;
+    fi;
+    return i;
+};
+
+function printInt(int i, int j) : void
+{
+    return i + j;
+};
+
+function testReturn (int i) : void
+{
+    return call readInt(num) + num2 + num1;
+};
+
+{
+    num1 = call testReturn();
+    num2 = call testReturn(66);
+
+    call printInt(call testReturn(11));
+    call printInt(num1, num2);
+    repeat
+        sum = num1 + num2;
+    until (call non_existence());
+
+}.
+
+//This should be fine and must not trigger error

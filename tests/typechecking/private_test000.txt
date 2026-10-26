@@ -1,0 +1,24 @@
+main
+
+int[10][10] matrix;
+int[10] arr;
+int i, j;
+{
+    i = 0;
+    repeat
+        arr[i] = i * (i+1);
+        i++;
+    until (i == 10);
+
+    j = 10;
+    while (j > 0) do
+        j--;
+        matrix[j] = arr;
+    od;
+
+    // type errors starting from here
+    matrix = arr;
+    arr[0][0] = 1;
+    arr = matrix;
+
+}.

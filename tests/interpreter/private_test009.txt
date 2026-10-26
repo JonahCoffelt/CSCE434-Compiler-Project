@@ -1,0 +1,26 @@
+// Swapping
+main
+int x, y, temp;
+{
+    x = call readInt();
+    y = call readInt();
+
+    call printInt(x);
+    call printInt(y);
+
+    temp = x; x = y; y = temp;
+    call printInt(x);
+    call printInt(y);
+
+    x = x + y;
+    y = x - y;
+    x = x - y;
+    call printInt(x);
+    call printInt(y);
+
+    x = x * y;
+    y = x / y;
+    x = x / y;
+    call printInt(x);
+    call printInt(y);
+}.
