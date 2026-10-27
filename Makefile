@@ -11,13 +11,15 @@ ROBUSTA_SOURCES := \
 	robusta/ParserTester.java \
 	robusta/Compiler.java \
 	robusta/CompilerTester.java \
+	robusta/CompilerTester3.java \
 	robusta/Interpreter.java \
 	robusta/ScannerTester.java \
 
 AST_SOURCES   := $(wildcard ast/*.java)
 TYPES_SOURCES := $(wildcard types/*.java)
+IR_SOURCES    := $(wildcard ir/tac/*.java) $(wildcard ir/cfg/*.java)
 
-SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
+SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES) $(IR_SOURCES)
 
 # make test | make test parser | make test scanner | make test types | make test interpreter
 TEST_FILTER := $(strip $(filter parser scanner types interpreter,$(MAKECMDGOALS)))
@@ -39,12 +41,12 @@ all:
 	javac -cp $(CLI_JAR) $(SOURCES)
 
 robusta:
-	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
+	javac -cp $(CLI_JAR) $(SOURCES)
 
 # Compile alone: `make parser`. With `make test parser`, only selects parser tests (no second build).
 parser:
 ifeq ($(filter test,$(MAKECMDGOALS)),)
-	javac -cp $(CLI_JAR) $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES)
+	javac -cp $(CLI_JAR) $(SOURCES)
 else
 	@:
 endif
@@ -61,7 +63,7 @@ interpreter:
 run: all
 
 clean:
-	rm -f robusta/*.class ast/*.class types/*.class
+	rm -f robusta/*.class ast/*.class types/*.class ir/tac/*.class ir/cfg/*.class
 
 test: robusta
 	@fail=0; \
@@ -139,7 +141,7 @@ _test_types:
 			echo "Test: $$name skipped (missing $$expected)"; \
 			continue; \
 		fi; \
-		actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" 2>&1 || true); \
+		actual=$$(java -cp $(CP) robusta.CompilerTester3 -s "$$txt" 2>&1 || true); \
 		if ! printf '%s\n' "$$actual" | diff --ignore-all-space - "$$expected"; then \
 			echo "Test: $$name failed"; \
 			fail=1; \
@@ -167,9 +169,9 @@ _test_interpreter:
 			continue; \
 		fi; \
 		if [ -f "$$input" ]; then \
-			actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" -i "$$input" -int 2>&1 || true); \
+			actual=$$(java -cp $(CP) robusta.CompilerTester3 -s "$$txt" -i "$$input" -int 2>&1 || true); \
 		else \
-			actual=$$(java -cp $(CP) robusta.CompilerTester -s "$$txt" -int 2>&1 || true); \
+			actual=$$(java -cp $(CP) robusta.CompilerTester3 -s "$$txt" -int 2>&1 || true); \
 		fi; \
 		expected_text=$$(cat "$$expected"); \
 		expected_tmp=$$(mktemp); \

@@ -1,25 +1,26 @@
 package ir.tac;
 
+import ast.Expression;
+
 public class Literal implements Value{
 
     private Expression val;
 
+    public Literal (Expression val) {
+        this.val = val;
+    }
+
     @Override
     public void accept(TACVisitor visitor) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'accept'");
+        visitor.visit(this);
     }
     
     @Override
     public String toString () {
-        if (val instanceof ast.BoolLiteral) {
-            return ((ast.BoolLiteral) val).value().toString();
-        }
-        else if (val instanceof ast.IntegerLiteral) {
-            return ((ast.IntegerLiteral) val).value().toString();
-        }
-        else if (val instanceof ast.FloatLiteral) {
-            return ((ast.FloatLiteral) val).value().toString();
+        // ast literals expose their token
+        if (val instanceof ast.Literal literal) {
+            return literal.token().lexeme();
         }
         return "LiteralValueError";
+    }
 }

@@ -93,6 +93,20 @@ public class Compiler {
         interpreter.interpret(ast != null ? ast : genAST());
     }
 
+    // IR ========================================================================
+    private ir.cfg.CFG cfg;
+
+    // TODO: walk the AST and build real basic blocks
+    public ir.cfg.CFG genIR (ast.AST ast) {
+        cfg = new ir.cfg.CFG(new ir.cfg.BasicBlock(1));
+        return cfg;
+    }
+
+    // TODO: run the requested optimizations; for now returns the unoptimized graph
+    public String optimization (List<String> optStrings, boolean isLoop, boolean isMax) {
+        return cfg.asDotGraph();
+    }
+
     public int[] compile () {
         initSymbolTable();
         try {
