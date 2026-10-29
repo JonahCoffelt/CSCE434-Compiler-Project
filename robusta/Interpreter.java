@@ -11,7 +11,7 @@ class Interpreter implements NodeVisitor {
 
     private final InputStream in;
     private Object lastValue;
-    private Map<Symbol, Object> values = new HashMap<>();
+    private final Map<Symbol, Object> values = new HashMap<>();
     private boolean returned = false;
     private final java.util.Scanner input;
 

@@ -48,7 +48,7 @@ public class TypeChecker implements NodeVisitor {
 
     private Integer constantIntValue (Expression expr) {
         if (expr instanceof IntegerLiteral literal) {
-            return Integer.parseInt(literal.token().lexeme());
+            return Integer.valueOf(literal.token().lexeme());
         }
         if (expr instanceof Subtraction sub) {
             Integer left = constantIntValue(sub.lhs());

@@ -6,17 +6,19 @@ import java.util.*;
 public class Parser {
 
     // Error Reporting ============================================================
-    private StringBuilder errorBuffer = new StringBuilder();
+    private final StringBuilder errorBuffer = new StringBuilder();
 
     private String reportSyntaxError (NonTerminal nt) {
         String message = "SyntaxError(" + lineNumber() + "," + charPosition() + ")[Expected a token from " + nt.name() + " but got " + currentToken.kind + ".]";
-        errorBuffer.append(message + "\n");
+        errorBuffer.append(message);
+        errorBuffer.append("\n");
         return message;
     }
 
     private String reportSyntaxError (Token.Kind kind) {
         String message = "SyntaxError(" + lineNumber() + "," + charPosition() + ")[Expected " + kind + " but got " + currentToken.kind + ".]";
-        errorBuffer.append(message + "\n");
+        errorBuffer.append(message);
+        errorBuffer.append("\n");
         return message;
     }
 
@@ -44,12 +46,10 @@ public class Parser {
     }
 
 // Parser ============================================================
-    private Scanner scanner;
+    private final Scanner scanner;
     private Token currentToken;
 
     private BufferedReader reader;
-    
-    // TODO: add maps from Token IDENT to int/float/bool
 
     public Parser (Scanner scanner, InputStream in) {
         this.scanner = scanner;
@@ -141,25 +141,10 @@ public class Parser {
         return expectRetrieve(nt);
     }
 
-    // TODO: implement operators and type grammar rules
-
     // literal = integerLit | floatLit
     private Token literal () {
         return matchNonTerminal(NonTerminal.LITERAL);
     }
-
-    // // designator = ident { "[" relExpr "]" }
-    // private void designator () {
-    //     int lineNum = lineNumber();
-    //     int charPos = charPosition();
-
-    //     Token ident = expectRetrieve(Token.Kind.IDENT);
-
-    //     // TODO: get designated value from appropriate map from IDENT to value
-        
-    // }
-
-    // TODO: implement remaining grammar rules
 
     // computation	= "main" {varDecl} {funcDecl} "{" statSeq "}" "."
     private void powOp () {
