@@ -26,4 +26,13 @@ public interface TACVisitor {
     public void visit (Phi p);
     public void visit (Call c);
     public void visit (Return r);
+    public void visit (Store s);
+    public void visit (Arrcpy a);
+    public void visit (Write w);
+    public void visit (WriteB w);
+    public void visit (WriteF w);
+    public void visit (WriteNL w);
+    public void visit (Bra b);
+    public void visit (Branch b);
+    public void visit (End e);
 }

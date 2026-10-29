@@ -4,8 +4,8 @@ import robusta.Symbol;
 
 public class Call extends TAC{
     
-    private Symbol function;
-    private ValueList args;
+    private final Symbol function;
+    private final ValueList args;
 
     public Call (int id, Symbol function, ValueList args) {
         super(id);
