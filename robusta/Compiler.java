@@ -96,11 +96,8 @@ public class Compiler {
     // IR ========================================================================
     private ir.cfg.CFGForest cfgs;
 
-    // TODO: walk the AST and build real basic blocks (one CFG per function + main)
     public ir.cfg.CFGForest genIR (ast.AST ast) {
-        cfgs = new ir.cfg.CFGForest();
-        ast.Computation program = ast.getComputation();
-        cfgs.newMain(program.main());
+        cfgs = new ir.IRGenerator().generate(ast);
         return cfgs;
     }
 

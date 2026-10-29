@@ -4,7 +4,7 @@ import robusta.Symbol;
 
 public class Variable implements Value {
 
-    private Symbol sym;
+    private final Symbol sym;
 
     // for SSA
     private int def;
@@ -12,6 +12,11 @@ public class Variable implements Value {
     public Variable (Symbol sym) {
         this.sym = sym;
         this.def = -1;
+    }
+
+    @Override
+    public types.Type type() {
+        return sym.type();
     }
 
     public Symbol symbol() {

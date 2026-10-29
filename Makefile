@@ -17,7 +17,7 @@ ROBUSTA_SOURCES := \
 
 AST_SOURCES   := $(wildcard ast/*.java)
 TYPES_SOURCES := $(wildcard types/*.java)
-IR_SOURCES    := $(wildcard ir/tac/*.java) $(wildcard ir/cfg/*.java)
+IR_SOURCES    := $(wildcard ir/*.java) $(wildcard ir/tac/*.java) $(wildcard ir/cfg/*.java)
 
 SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES) $(IR_SOURCES)
 
@@ -63,7 +63,7 @@ interpreter:
 run: all
 
 clean:
-	rm -f robusta/*.class ast/*.class types/*.class ir/tac/*.class ir/cfg/*.class
+	rm -f robusta/*.class ast/*.class types/*.class ir/*.class ir/tac/*.class ir/cfg/*.class
 
 test: robusta
 	@fail=0; \
