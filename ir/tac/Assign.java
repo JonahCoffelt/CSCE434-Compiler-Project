@@ -13,4 +13,10 @@ public abstract class Assign extends TAC {
     public Variable dest () {
         return dest;
     }
+
+    // "dest = name"; BinaryOp and UnaryOp append their operands
+    @Override
+    protected String text () {
+        return dest + " = " + name();
+    }
 }
