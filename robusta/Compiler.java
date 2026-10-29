@@ -94,17 +94,19 @@ public class Compiler {
     }
 
     // IR ========================================================================
-    private ir.cfg.CFG cfg;
+    private ir.cfg.CFGForest cfgs;
 
-    // TODO: walk the AST and build real basic blocks
-    public ir.cfg.CFG genIR (ast.AST ast) {
-        cfg = new ir.cfg.CFG(new ir.cfg.BasicBlock(1));
-        return cfg;
+    // TODO: walk the AST and build real basic blocks (one CFG per function + main)
+    public ir.cfg.CFGForest genIR (ast.AST ast) {
+        cfgs = new ir.cfg.CFGForest();
+        ast.Computation program = ast.getComputation();
+        cfgs.newMain(program.main());
+        return cfgs;
     }
 
     // TODO: run the requested optimizations; for now returns the unoptimized graph
     public String optimization (List<String> optStrings, boolean isLoop, boolean isMax) {
-        return cfg.asDotGraph();
+        return cfgs.asDotGraph();
     }
 
     public int[] compile () {
