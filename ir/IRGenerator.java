@@ -94,6 +94,22 @@ public class IRGenerator implements NodeVisitor {
         };
     }
 
+    // size in bytes: 4 per int/float/bool, arrays are size * element size
+    private int sizeOf (Type type) {
+        if (type instanceof types.ArrayType array) {
+            if (array.size() == null) {
+                throw new UnsupportedOperationException("size of an array parameter is unknown: " + type);
+            }
+            return array.size() * sizeOf(array.baseType());
+        }
+        return 4;
+    }
+
+    // an int constant operand, e.g. #4 for an element size or #1 for ++
+    private Literal intLiteral (int value) {
+        return new Literal(new IntegerLiteral(0, 0, robusta.Token.INT_VAL(value, 0, 0)));
+    }
+
     private BasicBlock newBlock () {
         return currentCFG.newBlock();
     }
@@ -119,12 +135,24 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (AddressOf node) {
-        // TODO variable or array base: lastValue = Variable for the symbol
+        lastValue = new Variable(node.symbol());
     }
 
     @Override
     public void visit (ArrayIndex node) {
-        // TODO compute the element address: mul index #4, adda base offset
+        // base is an address
+        Value base = valueOf(node.base());
+        Value index = valueOf(node.index());
+
+        // for a multi-dim array the element is a whole sub-array
+        int stride = sizeOf(designatorType(node));
+
+        Variable offset = newTemp(new types.IntType());
+        emit(new Mul(nextId(), offset, index, intLiteral(stride)));
+
+        Variable address = newTemp(new types.IntType());
+        emit(new Adda(nextId(), address, base, offset));
+        lastValue = address;
     }
 
     @Override
@@ -296,13 +324,14 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (ArgumentList node) {
-        // TODO probably unused: FunctionCall evaluates its arguments directly
-        throw new UnsupportedOperationException("ArgumentList unimplemented");
+        // noop
     }
 
     @Override
     public void visit (FunctionCall node) {
         // TODO built-ins (read/write/...) get their own TAC; otherwise resolve the overload and emit call
+
+
     }
 
     // ifStat =====================================================================
@@ -419,7 +448,7 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (VariableDeclaration node) {
-        // TODO globals go to forest.addGlobal; locals need nothing yet
+        // noop
     }
 
     // funcBody ===================================================================
@@ -468,6 +497,27 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (Computation node) {
-        // TODO globals, then each function, then main (forest.newMain) ending in end
+        // record globals
+        for (Declaration decl : node.variables()) {
+            forest.addGlobal(decl.symbol());
+        }
+
+        // one CFG per function
+        node.functions().accept(this);
+
+        // main
+        currentCFG = forest.newMain(node.main());
+        currentBlock = currentCFG.entry();
+        BasicBlock exit = currentCFG.newBlock();
+        currentCFG.setExit(exit);
+
+        // "return;" in main just jumps to exit
+        returnVar = null; 
+
+        node.mainStatementSequence().accept(this);
+
+        currentBlock.addSuccessor(exit);
+        currentBlock = exit;
+        emit(new End(nextId()));
     }
 }
