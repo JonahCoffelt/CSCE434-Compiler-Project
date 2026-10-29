@@ -2,7 +2,7 @@ package ir.tac;
 
 import ast.Expression;
 
-public class Literal implements Value{
+public class Literal implements Value {
 
     private Expression val;
 

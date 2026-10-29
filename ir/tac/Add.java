@@ -1,10 +1,20 @@
 package ir.tac;
 
-public class Add extends Assign{
-    // either do this way or blend the operator's meaning into Assign
+// dest = left + right
+public class Add extends BinaryOp {
 
     public Add (int id, Variable dest, Value left, Value right) {
         super(id, dest, left, right);
+    }
+
+    @Override
+    public String name () {
+        return "add";
+    }
+
+    @Override
+    public boolean isCommutative () {
+        return true;
     }
 
     @Override

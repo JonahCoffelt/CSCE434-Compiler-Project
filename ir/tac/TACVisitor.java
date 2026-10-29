@@ -9,6 +9,17 @@ public interface TACVisitor {
 
     // instructions
     public void visit (Add a);
+    public void visit (Sub s);
+    public void visit (Mul m);
+    public void visit (Div d);
+    public void visit (Mod m);
+    public void visit (Pow p);
+    public void visit (And a);
+    public void visit (Or o);
+    public void visit (Cmp c);
+    public void visit (Adda a);
+    public void visit (Move m);
+    public void visit (Not n);
     public void visit (Call c);
     public void visit (Return r);
 }

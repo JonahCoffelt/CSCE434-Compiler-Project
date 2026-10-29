@@ -1,15 +1,16 @@
 package ir.tac;
 
-public abstract class Assign extends TAC{
-    
-    private Variable dest; // lhs
-    private Value left; // operand_1 
-    private Value right; // operand_2
+public abstract class Assign extends TAC {
 
-    protected Assign(int id, Variable dest, Value left, Value right) {
+    private final Variable dest; // lhs
+
+    protected Assign (int id, Variable dest) {
         super(id);
         this.dest = dest;
-        this.left = left;
-        this.right = right;
+    }
+
+    @Override
+    public Variable dest () {
+        return dest;
     }
 }
