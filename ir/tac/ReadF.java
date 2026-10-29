@@ -1,12 +1,19 @@
 package ir.tac;
 
+// dest = readF: read float
 public class ReadF extends Assign {
-    public ReadF(int id, Variable dest) {
+
+    public ReadF (int id, Variable dest) {
         super(id, dest);
     }
 
     @Override
-    public void accept(TACVisitor visitor) {
+    public String name () {
+        return "readF";
+    }
+
+    @Override
+    public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }
 }

@@ -1,16 +1,19 @@
 package ir.tac;
 
-public class WriteB extends TAC {
-    private final Value value;
+// writeB value: print bool
+public class WriteB extends Output {
 
-    public WriteB(int id, Value value) {
-        super(id);
-        this.value = value;
+    public WriteB (int id, Value value) {
+        super(id, value);
     }
 
     @Override
-    public void accept(TACVisitor visitor) {
+    public String name () {
+        return "writeB";
+    }
+
+    @Override
+    public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }
-    
 }

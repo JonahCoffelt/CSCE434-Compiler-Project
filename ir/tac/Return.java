@@ -1,12 +1,34 @@
 package ir.tac;
 
-public class Return extends TAC{
-    
-    private Variable var;
+import java.util.List;
 
-    public Return (int id, Variable var) {
+// return [value]
+// the IR generator should jump to the function's single epilogue block
+public class Return extends TAC {
+
+    private Value value;
+
+    public Return (int id, Value value) {
         super(id);
-        this.var = var;
+        this.value = value;
+    }
+
+    public Value value () {
+        return value;
+    }
+
+    public void setValue (Value value) {
+        this.value = value;
+    }
+
+    @Override
+    public List<Value> uses () {
+        return value == null ? List.of() : List.of(value);
+    }
+
+    @Override
+    protected String text () {
+        return value == null ? name() : name() + " " + value;
     }
 
     @Override

@@ -20,6 +20,7 @@ public interface TACVisitor {
     public void visit (Adda a);
     public void visit (Move m);
     public void visit (Not n);
+    public void visit (Load l);
     public void visit (Read r);
     public void visit (ReadB r);
     public void visit (ReadF r);

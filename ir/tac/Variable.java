@@ -14,6 +14,10 @@ public class Variable implements Value {
         this.def = -1;
     }
 
+    public Symbol symbol() {
+        return sym;
+    }
+
     public int def() {
         return def;
     }
@@ -25,5 +29,11 @@ public class Variable implements Value {
     @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
+    }
+
+    // "x", or "x_5" once SSA has assigned a definition
+    @Override
+    public String toString () {
+        return def < 0 ? sym.name() : sym.name() + "_" + def;
     }
 }

@@ -1,19 +1,48 @@
 package ir.tac;
 
-public class Arrcpy extends TAC {
-    private final Variable dest;
-    private final Variable src;
-    private final int size;
+import java.util.List;
 
-    public Arrcpy(int id, Variable dest, Variable src, int size) {
+public class Arrcpy extends TAC {
+
+    private Value dest;
+    private Value src;
+    private Value count;
+
+    public Arrcpy (int id, Value dest, Value src, Value count) {
         super(id);
         this.dest = dest;
         this.src = src;
-        this.size = size;
+        this.count = count;
+    }
+
+    public Value destArray () {
+        return dest;
+    }
+
+    public Value srcArray () {
+        return src;
+    }
+
+    public Value count () {
+        return count;
+    }
+
+    public void setCount (Value count) {
+        this.count = count;
     }
 
     @Override
-    public void accept(TACVisitor visitor) {
+    public List<Value> uses () {
+        return List.of(dest, src, count);
+    }
+
+    @Override
+    protected String text () {
+        return name() + " " + dest + " " + src + " " + count;
+    }
+
+    @Override
+    public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }
 }

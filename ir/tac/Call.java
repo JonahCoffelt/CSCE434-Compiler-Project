@@ -1,16 +1,63 @@
 package ir.tac;
 
+import java.util.ArrayList;
+import java.util.List;
 import robusta.Symbol;
 
-public class Call extends TAC{
-    
+// dest = call function(args)
+// dest is null for void functions
+// never eliminate: the function may have side effects
+public class Call extends TAC {
+
     private final Symbol function;
     private final ValueList args;
+    private final Variable dest;
 
-    public Call (int id, Symbol function, ValueList args) {
+    public Call (int id, Variable dest, Symbol function, ValueList args) {
         super(id);
+        this.dest = dest;
         this.function = function;
         this.args = args;
+    }
+
+    public Symbol function () {
+        return function;
+    }
+
+    public ValueList args () {
+        return args;
+    }
+
+    @Override
+    public Variable dest () {
+        return dest;
+    }
+
+    @Override
+    public List<Value> uses () {
+        List<Value> used = new ArrayList<>();
+        for (Value v : args) {
+            used.add(v);
+        }
+        return used;
+    }
+
+    @Override
+    protected String text () {
+        StringBuilder sb = new StringBuilder();
+        if (dest != null) {
+            sb.append(dest).append(" = ");
+        }
+        sb.append(name()).append(' ').append(function.name()).append('(');
+        boolean first = true;
+        for (Value v : args) {
+            if (!first) {
+                sb.append(", ");
+            }
+            sb.append(v);
+            first = false;
+        }
+        return sb.append(')').toString();
     }
 
     @Override
