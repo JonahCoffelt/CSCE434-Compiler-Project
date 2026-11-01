@@ -38,13 +38,13 @@ public class CFGForest implements Iterable<CFG> {
         if (main != null) {
             throw new IllegalStateException("main already created");
         }
-        main = new CFG(this, mainSymbol, true);
+        main = new CFG(this, mainSymbol, List.of(), true);
         add(main);
         return main;
     }
 
-    public CFG newFunction (Symbol function) {
-        CFG cfg = new CFG(this, function, false);
+    public CFG newFunction (Symbol function, List<Symbol> params) {
+        CFG cfg = new CFG(this, function, params, false);
         add(cfg);
         return cfg;
     }

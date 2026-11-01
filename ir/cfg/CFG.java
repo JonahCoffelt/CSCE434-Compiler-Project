@@ -11,6 +11,7 @@ public class CFG implements Iterable<BasicBlock> {
 
     private final CFGForest forest;
     private final Symbol function;
+    private final List<Symbol> params; // formal parameters
     private final boolean isMain;
 
     private final List<BasicBlock> blocks; // every block, in creation order
@@ -18,9 +19,10 @@ public class CFG implements Iterable<BasicBlock> {
     private BasicBlock exit; // the single epilogue block that every return jumps to
 
     // create CFGs with CFGForest.newMain / newFunction
-    CFG (CFGForest forest, Symbol function, boolean isMain) {
+    CFG (CFGForest forest, Symbol function, List<Symbol> params, boolean isMain) {
         this.forest = forest;
         this.function = function;
+        this.params = params;
         this.isMain = isMain;
         this.blocks = new ArrayList<>();
         this.entry = newBlock();
@@ -34,6 +36,10 @@ public class CFG implements Iterable<BasicBlock> {
 
     public String name () {
         return function.name();
+    }
+
+    public List<Symbol> params () {
+        return Collections.unmodifiableList(params);
     }
 
     public boolean isMain () {

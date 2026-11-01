@@ -333,6 +333,7 @@ class Interpreter implements NodeVisitor {
             case "printInt", "printBool" -> System.out.print(args.get(0) + " ");
             case "printFloat" -> System.out.print(String.format("%.2f ", (Float) args.get(0)));
             case "println"   -> System.out.println();
+            case "arrcpy"    -> System.arraycopy((Object[]) args.get(1), 0, (Object[]) args.get(0), 0, (Integer) args.get(2));
             default -> throw new RuntimeException("Unknown function: " + node.function().lexeme());
         }
     }

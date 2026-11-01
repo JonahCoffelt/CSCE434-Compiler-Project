@@ -431,6 +431,7 @@ public class IRGenerator implements NodeVisitor {
             case "printFloat" -> emit(new WriteF(nextId(), argValues.get(0)));
             case "printBool"  -> emit(new WriteB(nextId(), argValues.get(0)));
             case "println"    -> emit(new WriteNL(nextId()));
+            case "arrcpy"     -> emit(new Arrcpy(nextId(), argValues.get(0), argValues.get(1), argValues.get(2)));
             default -> throw new IllegalStateException("no function " + name + "(" + argTypes + ")");
         }
     }
@@ -568,7 +569,7 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (FunctionDeclaration node) {
-        currentCFG = forest.newFunction(node.symbol());
+        currentCFG = forest.newFunction(node.symbol(), node.params());
         currentBlock = currentCFG.entry();
 
         // create exit block

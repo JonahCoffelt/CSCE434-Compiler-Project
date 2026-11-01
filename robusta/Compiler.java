@@ -573,8 +573,9 @@ public class Compiler {
         expect(Token.Kind.OPEN_BRACE);
         enterScope();
 
-        for (Symbol p : params) {
-            tryDeclareVariable(p.token(), p.type());
+        for (int i = 0; i < params.size(); i++) {
+            Symbol p = params.get(i);
+            params.set(i, tryDeclareVariable(p.token(), p.type()));
         }
 
         DeclarationList varDecls = new DeclarationList(lineNumber(), charPosition());
@@ -618,7 +619,7 @@ public class Compiler {
         Symbol funcSym = tryDeclareFunction(nameTok, funcType);
 
         FunctionBody body = funcBody(params);
-        return new FunctionDeclaration(line, pos, funcSym, body);
+        return new FunctionDeclaration(line, pos, funcSym, params, body);
     }
 
     private Computation computation () {

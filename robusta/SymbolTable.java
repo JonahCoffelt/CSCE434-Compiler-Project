@@ -35,6 +35,14 @@ public class SymbolTable {
         insert(Token.PRE_DEF_IDENT("printBool"), new FuncType(printBoolArgs, new VoidType()));
 
         insert(Token.PRE_DEF_IDENT("println"), new FuncType(new TypeList(), new VoidType()));
+
+        for (Type base : List.of(new IntType(), new FloatType(), new BoolType())) {
+            TypeList arrcpyArgs = new TypeList();
+            arrcpyArgs.append(new ArrayType(base, null));
+            arrcpyArgs.append(new ArrayType(base, null));
+            arrcpyArgs.append(new IntType());
+            insert(Token.PRE_DEF_IDENT("arrcpy"), new FuncType(arrcpyArgs, new VoidType()));
+        }
     }
 
     public void enter () {
