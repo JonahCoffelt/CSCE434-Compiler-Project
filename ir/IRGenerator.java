@@ -4,6 +4,11 @@ import ast.*;
 import ir.cfg.*;
 import ir.tac.*;
 import ir.tac.Literal; // ast and ir.tac both have Literal; this picks the TAC one
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import robusta.Symbol;
 import types.Type;
 
 // Walks the type-checked AST and builds the IR - one CFG per function plus main.
@@ -17,11 +22,15 @@ public class IRGenerator implements NodeVisitor {
     private Value lastValue;         // result of the last expression visited
     private Variable returnVar;      // value returned by the current function, null if void
 
+    // symbol table
+    private final Map<String, List<Symbol>> functions;
+
     public IRGenerator () {
         this.forest = new CFGForest();
         this.currentCFG = null;
         this.currentBlock = null;
         this.lastValue = null;
+        this.functions = new HashMap<>();
     }
 
     // entry point
@@ -69,16 +78,22 @@ public class IRGenerator implements NodeVisitor {
         if (cond instanceof Relation rel) {
             // x < y  ->  t = cmp x y
             // bge t target
-            Value lhs = valueOf(rel.lhs());
-            Value rhs = valueOf(rel.rhs());
-            Variable cmp = newTemp(new types.IntType());
-            emit(new Cmp(nextId(), cmp, lhs, rhs));
+            Variable cmp = emitCmp(rel);
             emit(new Branch(nextId(), relationCond(rel).negate(), cmp, target));
         } else {
             // any other bool is 0/1: jump when it is 0 (false)
             Value value = valueOf(cond);
             emit(new Branch(nextId(), Branch.Cond.EQ, value, target));
         }
+    }
+
+    // t = cmp lhs rhs, giving -1/0/1
+    private Variable emitCmp (Relation rel) {
+        Value lhs = valueOf(rel.lhs());
+        Value rhs = valueOf(rel.rhs());
+        Variable cmp = newTemp(new types.IntType());
+        emit(new Cmp(nextId(), cmp, lhs, rhs));
+        return cmp;
     }
 
     // the branch condition that is true when the relation holds (applied to cmp's -1/0/1)
@@ -108,6 +123,29 @@ public class IRGenerator implements NodeVisitor {
     // an int constant operand, e.g. #4 for an element size or #1 for ++
     private Literal intLiteral (int value) {
         return new Literal(new IntegerLiteral(0, 0, robusta.Token.INT_VAL(value, 0, 0)));
+    }
+
+    // #true or #false
+    private Literal boolLiteral (boolean value) {
+        return new Literal(new BoolLiteral(0, 0, new robusta.Token(String.valueOf(value), 0, 0)));
+    }
+
+    // 1 of the given type, for ++ and --
+    private Literal oneOf (Type type) {
+        if (type instanceof types.FloatType) {
+            return new Literal(new FloatLiteral(0, 0, robusta.Token.FLOAT_VAL(1.0f, 0, 0)));
+        }
+        return intLiteral(1);
+    }
+
+    // the user-defined overload of name that takes argTypes, or null
+    private Symbol resolveFunction (String name, types.TypeList argTypes) {
+        for (Symbol sym : functions.getOrDefault(name, List.of())) {
+            if (((types.FuncType) sym.type()).params().equivalent(argTypes)) {
+                return sym;
+            }
+        }
+        return null;
     }
 
     private BasicBlock newBlock () {
@@ -145,19 +183,32 @@ public class IRGenerator implements NodeVisitor {
         Value index = valueOf(node.index());
 
         // for a multi-dim array the element is a whole sub-array
-        int stride = sizeOf(designatorType(node));
+        Type elementType = designatorType(node);
+        int stride = sizeOf(elementType);
 
         Variable offset = newTemp(new types.IntType());
         emit(new Mul(nextId(), offset, index, intLiteral(stride)));
 
-        Variable address = newTemp(new types.IntType());
+        Type addressType = elementType instanceof types.ArrayType ? elementType : new types.IntType();
+        Variable address = newTemp(addressType);
         emit(new Adda(nextId(), address, base, offset));
         lastValue = address;
     }
 
     @Override
     public void visit (Dereference node) {
-        // TODO scalar: the variable itself; array element: load from the address
+        Expression target = node.expression();
+        Value location = valueOf(target);
+
+        if (target instanceof ArrayIndex && !(designatorType(target) instanceof types.ArrayType)) {
+            Variable loaded = newTemp(designatorType(target));
+            emit(new Load(nextId(), loaded, location));
+            lastValue = loaded;
+
+        // scalar or whole array
+        } else {
+            lastValue = location;
+        }
     }
 
     // groupExpr ==================================================================
@@ -252,7 +303,23 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (Relation node) {
-        // TODO cmp, then convert to a 0/1 bool when used as a value
+        Variable cmp = emitCmp(node);
+        Variable result = newTemp(new types.BoolType());
+
+        BasicBlock falseBlock = newBlock();
+        BasicBlock joinBlock = newBlock();
+
+        emit(new Move(nextId(), result, boolLiteral(true)));
+        emit(new Branch(nextId(), relationCond(node), cmp, joinBlock));
+        currentBlock.addSuccessor(falseBlock);
+        currentBlock.addSuccessor(joinBlock);
+
+        currentBlock = falseBlock;
+        emit(new Move(nextId(), result, boolLiteral(false)));
+        currentBlock.addSuccessor(joinBlock);
+
+        currentBlock = joinBlock;
+        lastValue = result;
     }
 
     // assign =====================================================================
@@ -262,11 +329,20 @@ public class IRGenerator implements NodeVisitor {
         Expression target = node.lhs();
         boolean isElement = target instanceof ArrayIndex;
 
-        Value rhs = node.rhs() == null ? null : valueOf(node.rhs()); // unary
-        Value dest = valueOf(target);
-
         Type type = designatorType(target);
         robusta.Token.Kind op = node.assignOp().kind();
+
+        // unary has no rhs
+        Value rhs = node.rhs() == null ? oneOf(type) : valueOf(node.rhs());
+        Value dest = valueOf(target);
+
+        // whole-array assignment
+        if (type instanceof types.ArrayType array) {
+            // an array parameter has no size, so use the other side's
+            Type sized = array.size() != null ? array : rhs.type();
+            emit(new Arrcpy(nextId(), dest, rhs, intLiteral(sizeOf(sized) / 4)));
+            return;
+        }
 
         // compound ops need the current value
         // an array element has to be loaded first
@@ -278,39 +354,18 @@ public class IRGenerator implements NodeVisitor {
         }
 
         Value result = rhs;
-        switch (op) {
-            case ASSIGN -> { }
-            case ADD_ASSIGN -> {
-                Variable sum = newTemp(type);
-                emit(new Add(nextId(), sum, current, rhs));
-                result = sum;
-            }
-            case SUB_ASSIGN -> {
-                Variable diff = newTemp(type);
-                emit(new Sub(nextId(), diff, current, rhs));
-                result = diff;
-            }
-            case MUL_ASSIGN -> {
-                Variable prod = newTemp(type);
-                emit(new Mul(nextId(), prod, current, rhs));
-                result = prod;
-            }
-            case DIV_ASSIGN -> {
-                Variable quot = newTemp(type);
-                emit(new Div(nextId(), quot, current, rhs));
-                result = quot;
-            }
-            case MOD_ASSIGN -> {
-                Variable rem = newTemp(type);
-                emit(new Mod(nextId(), rem, current, rhs));
-                result = rem;
-            }
-            case POW_ASSIGN -> {
-                Variable pow = newTemp(type);
-                emit(new Pow(nextId(), pow, current, rhs));
-                result = pow;
-            }
-            default -> throw new UnsupportedOperationException("TODO assign op " + op);
+        if (op != robusta.Token.Kind.ASSIGN) {
+            Variable combined = newTemp(type);
+            emit(switch (op) {
+                case ADD_ASSIGN, UNI_INC -> new Add(nextId(), combined, current, rhs);
+                case SUB_ASSIGN, UNI_DEC -> new Sub(nextId(), combined, current, rhs);
+                case MUL_ASSIGN -> new Mul(nextId(), combined, current, rhs);
+                case DIV_ASSIGN -> new Div(nextId(), combined, current, rhs);
+                case MOD_ASSIGN -> new Mod(nextId(), combined, current, rhs);
+                case POW_ASSIGN -> new Pow(nextId(), combined, current, rhs);
+                default -> throw new IllegalArgumentException("not an assignment op: " + op);
+            });
+            result = combined;
         }
 
         if (isElement) {
@@ -324,14 +379,60 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (ArgumentList node) {
-        // noop
+        // noop, FunctionCall visits each argument itself
     }
 
     @Override
     public void visit (FunctionCall node) {
-        // TODO built-ins (read/write/...) get their own TAC; otherwise resolve the overload and emit call
+        String name = node.function().lexeme();
 
+        // evaluate the arguments left to right
+        List<Value> argValues = new ArrayList<>();
+        types.TypeList argTypes = new types.TypeList();
+        for (Expression arg : node.arguments()) {
+            Value value = valueOf(arg);
+            argValues.add(value);
+            argTypes.append(value.type());
+        }
+        lastValue = null; // void calls leave no value
 
+        // user-defined function
+        Symbol function = resolveFunction(name, argTypes);
+        if (function != null) {
+            ValueList args = new ValueList();
+            for (Value value : argValues) {
+                args.add(value);
+            }
+            Type returnType = ((types.FuncType) function.type()).returnType();
+            Variable dest = returnType instanceof types.VoidType ? null : newTemp(returnType);
+            emit(new Call(nextId(), dest, function, args));
+            lastValue = dest;
+            return;
+        }
+
+        // built-ins get their own TAC
+        switch (name) {
+            case "readInt" -> {
+                Variable dest = newTemp(new types.IntType());
+                emit(new Read(nextId(), dest));
+                lastValue = dest;
+            }
+            case "readFloat" -> {
+                Variable dest = newTemp(new types.FloatType());
+                emit(new ReadF(nextId(), dest));
+                lastValue = dest;
+            }
+            case "readBool" -> {
+                Variable dest = newTemp(new types.BoolType());
+                emit(new ReadB(nextId(), dest));
+                lastValue = dest;
+            }
+            case "printInt"   -> emit(new Write(nextId(), argValues.get(0)));
+            case "printFloat" -> emit(new WriteF(nextId(), argValues.get(0)));
+            case "printBool"  -> emit(new WriteB(nextId(), argValues.get(0)));
+            case "println"    -> emit(new WriteNL(nextId()));
+            default -> throw new IllegalStateException("no function " + name + "(" + argTypes + ")");
+        }
     }
 
     // ifStat =====================================================================
@@ -379,9 +480,9 @@ public class IRGenerator implements NodeVisitor {
         // header
         currentBlock.addSuccessor(header);
         currentBlock = header;
+        branchIfFalse(node.condition(), exit);
         currentBlock.addSuccessor(body);
         currentBlock.addSuccessor(exit);
-        branchIfFalse(node.condition(), exit);
 
         // body
         currentBlock = body;
@@ -500,6 +601,11 @@ public class IRGenerator implements NodeVisitor {
         // record globals
         for (Declaration decl : node.variables()) {
             forest.addGlobal(decl.symbol());
+        }
+
+        // record every function first
+        for (Declaration decl : node.functions()) {
+            functions.computeIfAbsent(decl.symbol().name(), k -> new ArrayList<>()).add(decl.symbol());
         }
 
         // one CFG per function
