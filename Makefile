@@ -35,7 +35,7 @@ else
   RUN_INTERPRETER := $(if $(filter interpreter,$(TEST_FILTER)),1,0)
 endif
 
-.PHONY: all robusta parser scanner types interpreter run clean test _test_parser _test_scanner _test_types _test_interpreter
+.PHONY: all robusta graph parser scanner types interpreter run clean test _test_parser _test_scanner _test_types _test_interpreter
 
 all:
 	javac -cp $(CLI_JAR) $(SOURCES)
@@ -61,6 +61,27 @@ interpreter:
 	@:
 
 run: all
+
+# make graph FILE=tests/interpreter/private_test003.txt [OPT="-o cf -o dce -loop"]
+# Writes graphs/<name>_pre.{dot,pdf} (before optimization) and graphs/<name>_post.{dot,pdf} (after), then opens both PDFs.
+graph:
+	@javac -cp $(CLI_JAR) $(SOURCES)
+	@if [ -z "$(FILE)" ]; then echo 'usage: make graph FILE=path/to/program.txt [OPT="-o cf ..."]'; exit 1; fi
+	@if [ ! -f "$(FILE)" ]; then echo "No such file: $(FILE)"; exit 1; fi
+	@mkdir -p graphs
+	@name=$$(basename "$(FILE)" .txt); \
+	out=$$(java -cp $(CP) robusta.CompilerTester -s "$(FILE)" -cfg screen $(OPT) 2>&1); \
+	if ! printf '%s\n' "$$out" | grep -q '^digraph'; then \
+		printf '%s\n' "$$out"; \
+		echo "No graph produced for $(FILE)"; \
+		exit 1; \
+	fi; \
+	printf '%s\n' "$$out" | awk '/^Before optimization/{f=1;next} /^After optimization/{f=0} f && !/^---/' > graphs/$${name}_pre.dot; \
+	printf '%s\n' "$$out" | awk '/^After optimization/{f=1;next} f && !/^---/' > graphs/$${name}_post.dot; \
+	dot -Tpdf graphs/$${name}_pre.dot -o graphs/$${name}_pre.pdf && \
+	dot -Tpdf graphs/$${name}_post.dot -o graphs/$${name}_post.pdf && \
+	echo "Wrote graphs/$${name}_pre.pdf and graphs/$${name}_post.pdf" && \
+	open graphs/$${name}_pre.pdf graphs/$${name}_post.pdf
 
 clean:
 	rm -f robusta/*.class ast/*.class types/*.class ir/*.class ir/tac/*.class ir/cfg/*.class
