@@ -1,17 +1,24 @@
 package ir.tac;
 
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public abstract class TAC implements Visitable {
 
     private final int id; // instruction id
 
-    private boolean eliminated; // if this instruction is not needed by any optimization,
-                                // note: do not physically remove instructions
+    private boolean eliminated; // NOTE: do not remove instructions
+
+    private HashSet<ExpressionKey> availableIn;
+    private HashSet<Variable> liveOut;
 
     protected TAC (int id) {
         this.id = id;
         this.eliminated = false;
+        this.availableIn = new HashSet<>();
+        this.liveOut = new HashSet<>();
     }
 
     // getters
@@ -23,8 +30,26 @@ public abstract class TAC implements Visitable {
         return eliminated;
     }
 
+    public Set<ExpressionKey> availableIn () {
+        return Collections.unmodifiableSet(availableIn);
+    }
+
+    public Set<Variable> liveOut () {
+        return Collections.unmodifiableSet(liveOut);
+    }
+
+    // setters
     public void eliminate () {
         eliminated = true;
+    }
+
+    // setters
+    public void setAvailableIn (Set<ExpressionKey> availableIn) {
+        this.availableIn = new HashSet<>(availableIn);
+    }
+
+    public void setLiveOut (Set<Variable> liveOut) {
+        this.liveOut = new HashSet<>(liveOut);
     }
 
     // variable we write or null
