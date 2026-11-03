@@ -89,6 +89,11 @@ public class Branch extends Jump {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        value = f.apply(value);
+    }
+
+    @Override
     protected String text () {
         return name() + " " + value + " " + targetText();
     }

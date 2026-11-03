@@ -28,6 +28,11 @@ public abstract class UnaryOp extends Assign {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        operand = f.apply(operand);
+    }
+
+    @Override
     protected String text() {
         return dest() + " = " + name() + " " + operand;
     }

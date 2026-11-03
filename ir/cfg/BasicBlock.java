@@ -62,8 +62,7 @@ public class BasicBlock extends Block implements Iterable<TAC> {
         return Collections.unmodifiableList(predecessors);
     }
 
-    public List<BasicBlock> successors () {Rewrite uses to the current version, then push the dest (x_12 = instruction 12).
-    
+    public List<BasicBlock> successors () {
         return Collections.unmodifiableList(successors);
     }
 

@@ -28,6 +28,11 @@ public abstract class Output extends TAC {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        value = f.apply(value);
+    }
+
+    @Override
     protected String text () {
         return name() + " " + value;
     }

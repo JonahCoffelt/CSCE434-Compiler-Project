@@ -27,6 +27,13 @@ public class Return extends TAC {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        if (value != null) {
+            value = f.apply(value);
+        }
+    }
+
+    @Override
     protected String text () {
         return value == null ? name() : name() + " " + value;
     }

@@ -37,6 +37,13 @@ public class Arrcpy extends TAC {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        dest = f.apply(dest);
+        src = f.apply(src);
+        count = f.apply(count);
+    }
+
+    @Override
     protected String text () {
         return name() + " " + dest + " " + src + " " + count;
     }

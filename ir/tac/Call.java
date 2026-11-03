@@ -11,7 +11,7 @@ public class Call extends TAC {
 
     private final Symbol function;
     private final ValueList args;
-    private final Variable dest;
+    private Variable dest;
 
     public Call (int id, Variable dest, Symbol function, ValueList args) {
         super(id);
@@ -33,6 +33,10 @@ public class Call extends TAC {
         return dest;
     }
 
+    public void setDest (Variable dest) {
+        this.dest = dest;
+    }
+
     @Override
     public List<Value> uses () {
         List<Value> used = new ArrayList<>();
@@ -40,6 +44,14 @@ public class Call extends TAC {
             used.add(v);
         }
         return used;
+    }
+
+    @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        int i = 0;
+        for (Value v : args) {
+            args.set(i++, f.apply(v));
+        }
     }
 
     @Override

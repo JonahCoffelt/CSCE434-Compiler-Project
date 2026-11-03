@@ -12,6 +12,10 @@ public class ValueList implements Visitable, Iterable<Value> {
         values.add(v);
     }
 
+    public void set (int i, Value v) {
+        values.set(i, v);
+    }
+
     @Override
     public Iterator<Value> iterator () {
         return values.iterator();

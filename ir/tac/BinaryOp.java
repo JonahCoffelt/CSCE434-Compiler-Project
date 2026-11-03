@@ -43,6 +43,12 @@ public abstract class BinaryOp extends Assign {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        left = f.apply(left);
+        right = f.apply(right);
+    }
+
+    @Override
     protected String text() {
         return dest() + " = " + name() + " " + left + " " + right;
     }

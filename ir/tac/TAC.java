@@ -37,6 +37,10 @@ public abstract class TAC implements Visitable {
         return List.of();
     }
 
+    // replace each operand (SSA rename, copy/const prop)
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+    }
+
     // operator name as printed in the IR, e.g. "add"; override when it differs from the class name
     public String name () {
         return getClass().getSimpleName().toLowerCase();

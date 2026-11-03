@@ -37,6 +37,12 @@ public class Store extends TAC {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        value = f.apply(value);
+        address = f.apply(address);
+    }
+
+    @Override
     protected String text () {
         return name() + " " + value + " " + address;
     }

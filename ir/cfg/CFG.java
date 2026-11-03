@@ -1,6 +1,9 @@
 package ir.cfg;
 
+import ir.tac.Assign;
+import ir.tac.Call;
 import ir.tac.Phi;
+import ir.tac.TAC;
 import ir.tac.Value;
 import ir.tac.Variable;
 import java.util.ArrayDeque;
@@ -11,7 +14,6 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import robusta.Symbol;
-import ir.tac.TAC;
 
 // Control flow graph for one function
 public class CFG implements Iterable<BasicBlock> {
@@ -113,6 +115,25 @@ public class CFG implements Iterable<BasicBlock> {
         return printer.result();
     }
 
+    // drop blocks not reachable from entry (dummy blocks after return, etc.)
+    public void pruneUnreachable () {
+        HashSet<BasicBlock> reach = new HashSet<>();
+        ArrayDeque<BasicBlock> work = new ArrayDeque<>();
+        work.add(entry);
+        while (!work.isEmpty()) {
+            BasicBlock block = work.remove();
+            if (!reach.add(block)) {
+                continue;
+            }
+            work.addAll(block.successors());
+        }
+        for (BasicBlock block : new ArrayList<>(blocks)) {
+            if (!reach.contains(block)) {
+                removeBlock(block);
+            }
+        }
+    }
+
     public void computeDominators () {
         
         // initialize dominators
@@ -176,13 +197,10 @@ public class CFG implements Iterable<BasicBlock> {
     }
 
     public void convertToSSA () {
-        // defs of each source variable (temps are already unique; skip their phis)
+        // defs of each source variable
         HashMap<Symbol, HashSet<BasicBlock>> defs = new HashMap<>();
         for (BasicBlock block : blocks) {
             for (Variable variable : block.variableDefs()) {
-                if (variable.symbol().name().startsWith("_t")) {
-                    continue;
-                }
                 defs.computeIfAbsent(variable.symbol(), s -> new HashSet<>()).add(block);
             }
         }
@@ -262,19 +280,37 @@ public class CFG implements Iterable<BasicBlock> {
         rename(entry, stacks, children);
     }
 
+    private static Variable version (Symbol sym, int def) {
+        Variable v = new Variable(sym);
+        v.setDef(def);
+        return v;
+    }
+
+    private Value rewriteUse (Value value, HashMap<Symbol, ArrayDeque<Integer>> stacks) {
+        if (!(value instanceof Variable v)) {
+            return value;
+        }
+        ArrayDeque<Integer> st = stacks.get(v.symbol());
+        if (st == null || st.isEmpty()) {
+            return v;
+        }
+        return version(v.symbol(), st.peek());
+    }
+
+    private void setDest (TAC tac, Variable dest) {
+        if (tac instanceof Assign a) {
+            a.setDest(dest);
+        } else if (tac instanceof Call c) {
+            c.setDest(dest);
+        }
+    }
+
     private void rename (BasicBlock block, HashMap<Symbol, ArrayDeque<Integer>> stacks,
             HashMap<BasicBlock, ArrayList<BasicBlock>> children) {
 
         for (TAC tac : block.instructions()) {
             if (!(tac instanceof Phi)) {
-                for (Value use : tac.uses()) {
-                    if (use instanceof Variable v) {
-                        ArrayDeque<Integer> st = stacks.get(v.symbol());
-                        if (st != null && !st.isEmpty()) {
-                            v.setDef(st.peek());
-                        }
-                    }
-                }
+                tac.replaceUses(v -> rewriteUse(v, stacks));
             }
             if (tac.dest() != null) {
                 Symbol sym = tac.dest().symbol();
@@ -283,7 +319,7 @@ public class CFG implements Iterable<BasicBlock> {
                     init.push(0);
                     return init;
                 });
-                tac.dest().setDef(tac.id());
+                setDest(tac, version(sym, tac.id()));
                 st.push(tac.id());
             }
         }
@@ -295,8 +331,8 @@ public class CFG implements Iterable<BasicBlock> {
                     break;
                 }
                 ArrayDeque<Integer> st = stacks.get(phi.dest().symbol());
-                if (st != null && !st.isEmpty() && phi.arg(j) instanceof Variable v) {
-                    v.setDef(st.peek());
+                if (st != null && !st.isEmpty()) {
+                    phi.setArg(j, version(phi.dest().symbol(), st.peek()));
                 }
             }
         }
@@ -311,4 +347,6 @@ public class CFG implements Iterable<BasicBlock> {
             }
         }
     }
+
+    
 }
