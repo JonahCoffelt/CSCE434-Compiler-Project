@@ -80,8 +80,7 @@ graph:
 	printf '%s\n' "$$out" | awk '/^After optimization/{f=1;next} f && !/^---/' > graphs/$${name}_post.dot; \
 	dot -Tpdf graphs/$${name}_pre.dot -o graphs/$${name}_pre.pdf && \
 	dot -Tpdf graphs/$${name}_post.dot -o graphs/$${name}_post.pdf && \
-	echo "Wrote graphs/$${name}_pre.pdf and graphs/$${name}_post.pdf" && \
-	open graphs/$${name}_pre.pdf graphs/$${name}_post.pdf
+	echo "Wrote graphs/$${name}_pre.pdf and graphs/$${name}_post.pdf"
 
 clean:
 	rm -f robusta/*.class ast/*.class types/*.class ir/*.class ir/tac/*.class ir/cfg/*.class
