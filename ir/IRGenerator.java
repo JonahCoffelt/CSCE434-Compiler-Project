@@ -36,6 +36,12 @@ public class IRGenerator implements NodeVisitor {
     // entry point
     public CFGForest generate (AST ast) {
         ast.getComputation().accept(this);
+        for (CFG cfg : forest) {
+            cfg.computeDominators();
+            cfg.computeDominanceFrontier();
+            cfg.computeVariableDefs();
+            cfg.convertToSSA();
+        }
         return forest;
     }
 

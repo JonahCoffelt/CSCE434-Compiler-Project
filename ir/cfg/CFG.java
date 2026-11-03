@@ -1,10 +1,17 @@
 package ir.cfg;
 
+import ir.tac.Phi;
+import ir.tac.Value;
+import ir.tac.Variable;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import robusta.Symbol;
+import ir.tac.TAC;
 
 // Control flow graph for one function
 public class CFG implements Iterable<BasicBlock> {
@@ -104,5 +111,204 @@ public class CFG implements Iterable<BasicBlock> {
         entry.accept(printer);
         resetVisited();
         return printer.result();
+    }
+
+    public void computeDominators () {
+        
+        // initialize dominators
+        for (BasicBlock block : blocks) {
+            block.clearDominatees();
+            block.setDominatees(new HashSet<>(blocks));
+        }
+
+        // initialize entry block
+        entry.clearDominatees();
+        entry.addDominatee(entry);
+
+
+        boolean dirty = true;
+        while (dirty) {
+            dirty = false;
+            for (BasicBlock block : blocks) {
+                if (block == entry) {
+                    continue;
+                }
+
+                // Loop through all predecessors of the block
+                // NOTE: Does not work if block is unreachable from entry
+                HashSet<BasicBlock> predDomIntersection = new HashSet<>(blocks);
+                for (BasicBlock pred : block.predecessors()) {
+                    predDomIntersection.retainAll(pred.dominatees());
+                }
+
+                // Add self
+                predDomIntersection.add(block);
+
+                // Update dominators if necessary
+                if (!block.dominatees().equals(predDomIntersection)) {
+                    block.setDominatees(predDomIntersection);
+                    dirty = true;
+                }
+            }
+        }
+    }
+
+    public void computeDominanceFrontier () {
+        // DF(X) = { Y | X dominates a predecessor of Y, but X does not strictly dominate Y }
+        for (BasicBlock x : blocks) {
+            HashSet<BasicBlock> df = new HashSet<>();
+            for (BasicBlock y : blocks) {
+                for (BasicBlock pred : y.predecessors()) {
+                    if (pred.dominatees().contains(x)
+                            && (x == y || !y.dominatees().contains(x))) {
+                        df.add(y);
+                    }
+                }
+            }
+            x.setDominanceFrontier(df);
+        }
+    }
+
+    public void computeVariableDefs () {
+        for (BasicBlock block : blocks) {
+            block.computeVariableDefs();
+        }
+    }
+
+    public void convertToSSA () {
+        // defs of each source variable (temps are already unique; skip their phis)
+        HashMap<Symbol, HashSet<BasicBlock>> defs = new HashMap<>();
+        for (BasicBlock block : blocks) {
+            for (Variable variable : block.variableDefs()) {
+                if (variable.symbol().name().startsWith("_t")) {
+                    continue;
+                }
+                defs.computeIfAbsent(variable.symbol(), s -> new HashSet<>()).add(block);
+            }
+        }
+
+        // iterated dominance frontier of those defs
+        HashMap<Symbol, HashSet<BasicBlock>> phiInsertLocations = new HashMap<>();
+        for (Symbol variable : defs.keySet()) {
+            HashSet<BasicBlock> defBlocks = defs.get(variable);
+            ArrayDeque<BasicBlock> work = new ArrayDeque<>(defBlocks);
+            HashSet<BasicBlock> placed = new HashSet<>();
+
+            while (!work.isEmpty()) {
+                BasicBlock n = work.remove();
+                for (BasicBlock y : n.dominanceFrontier()) {
+                    if (placed.add(y)) {
+                        phiInsertLocations.computeIfAbsent(variable, s -> new HashSet<>()).add(y);
+                        if (!defBlocks.contains(y)) {
+                            work.add(y);
+                        }
+                    }
+                }
+            }
+        }
+
+        // insert phis at the beginning of each block
+        for (Symbol variable : defs.keySet()) {
+            HashSet<BasicBlock> sites = phiInsertLocations.get(variable);
+            if (sites == null) {
+                continue;
+            }
+            for (BasicBlock block : sites) {
+                List<Value> args = new ArrayList<>();
+                for (int i = 0; i < block.predecessors().size(); i++) {
+                    args.add(new Variable(variable));
+                }
+                Phi phi = new Phi(forest.nextInstrId(), new Variable(variable), args);
+                block.instructions().add(0, phi);
+            }
+        }
+
+        // dominator tree: idom is the strict dominator with the largest Dom set
+        HashMap<BasicBlock, ArrayList<BasicBlock>> children = new HashMap<>();
+        for (BasicBlock block : blocks) {
+            children.put(block, new ArrayList<>());
+        }
+        for (BasicBlock block : blocks) {
+            if (block == entry) {
+                continue;
+            }
+            BasicBlock idom = null;
+            for (BasicBlock d : block.dominatees()) {
+                if (d == block) {
+                    continue;
+                }
+                if (idom == null || d.dominatees().size() > idom.dominatees().size()) {
+                    idom = d;
+                }
+            }
+            if (idom != null) {
+                children.get(idom).add(block);
+            }
+        }
+
+        HashMap<Symbol, ArrayDeque<Integer>> stacks = new HashMap<>();
+        for (Symbol variable : defs.keySet()) {
+            ArrayDeque<Integer> st = new ArrayDeque<>();
+            st.push(0);
+            stacks.put(variable, st);
+        }
+        for (Symbol param : params) {
+            ArrayDeque<Integer> st = stacks.computeIfAbsent(param, s -> new ArrayDeque<>());
+            if (st.isEmpty()) {
+                st.push(0);
+            }
+        }
+
+        rename(entry, stacks, children);
+    }
+
+    private void rename (BasicBlock block, HashMap<Symbol, ArrayDeque<Integer>> stacks,
+            HashMap<BasicBlock, ArrayList<BasicBlock>> children) {
+
+        for (TAC tac : block.instructions()) {
+            if (!(tac instanceof Phi)) {
+                for (Value use : tac.uses()) {
+                    if (use instanceof Variable v) {
+                        ArrayDeque<Integer> st = stacks.get(v.symbol());
+                        if (st != null && !st.isEmpty()) {
+                            v.setDef(st.peek());
+                        }
+                    }
+                }
+            }
+            if (tac.dest() != null) {
+                Symbol sym = tac.dest().symbol();
+                ArrayDeque<Integer> st = stacks.computeIfAbsent(sym, s -> {
+                    ArrayDeque<Integer> init = new ArrayDeque<>();
+                    init.push(0);
+                    return init;
+                });
+                tac.dest().setDef(tac.id());
+                st.push(tac.id());
+            }
+        }
+
+        for (BasicBlock succ : block.successors()) {
+            int j = succ.predecessors().indexOf(block);
+            for (TAC tac : succ.instructions()) {
+                if (!(tac instanceof Phi phi)) {
+                    break;
+                }
+                ArrayDeque<Integer> st = stacks.get(phi.dest().symbol());
+                if (st != null && !st.isEmpty() && phi.arg(j) instanceof Variable v) {
+                    v.setDef(st.peek());
+                }
+            }
+        }
+
+        for (BasicBlock child : children.get(block)) {
+            rename(child, stacks, children);
+        }
+
+        for (TAC tac : block.instructions()) {
+            if (tac.dest() != null) {
+                stacks.get(tac.dest().symbol()).pop();
+            }
+        }
     }
 }

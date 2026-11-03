@@ -1,12 +1,16 @@
 package ir.cfg;
 
+import ir.tac.Assign;
 import ir.tac.Bra;
 import ir.tac.Jump;
 import ir.tac.TAC;
+import ir.tac.Variable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 public class BasicBlock extends Block implements Iterable<TAC> {
 
@@ -16,6 +20,10 @@ public class BasicBlock extends Block implements Iterable<TAC> {
 
     private final List<BasicBlock> predecessors;
     private final List<BasicBlock> successors;
+    private HashSet<BasicBlock> dominatees;
+    private HashSet<BasicBlock> dominanceFrontier;
+    private HashSet<Variable> variableDefs;
+
 
     // use CFG.newBlock() for unique id
     BasicBlock (int num) {
@@ -23,11 +31,26 @@ public class BasicBlock extends Block implements Iterable<TAC> {
         this.instructions = new ArrayList<>();
         this.predecessors = new ArrayList<>();
         this.successors = new ArrayList<>();
+        this.dominatees = new HashSet<>();
+        this.dominanceFrontier = new HashSet<>();
+        this.variableDefs = new HashSet<>();
     }
 
     // getters
     public int num () {
         return num;
+    }
+
+    public Set<BasicBlock> dominatees () {
+        return Collections.unmodifiableSet(dominatees);
+    }
+
+    public Set<BasicBlock> dominanceFrontier () {
+        return Collections.unmodifiableSet(dominanceFrontier);
+    }
+
+    public Set<Variable> variableDefs () {
+        return Collections.unmodifiableSet(variableDefs);
     }
 
     // mutable
@@ -39,7 +62,8 @@ public class BasicBlock extends Block implements Iterable<TAC> {
         return Collections.unmodifiableList(predecessors);
     }
 
-    public List<BasicBlock> successors () {
+    public List<BasicBlock> successors () {Rewrite uses to the current version, then push the dest (x_12 = instruction 12).
+    
         return Collections.unmodifiableList(successors);
     }
 
@@ -80,6 +104,35 @@ public class BasicBlock extends Block implements Iterable<TAC> {
     // setters
     public void addTAC (TAC tac) {
         instructions.add(tac);
+    }
+
+    public void setDominatees (Set<BasicBlock> dominatees) {
+        this.dominatees = new HashSet<>(dominatees);
+    }
+
+    public void setDominanceFrontier (Set<BasicBlock> dominanceFrontier) {
+        this.dominanceFrontier = new HashSet<>(dominanceFrontier);
+    }
+
+    public void addDominatee (BasicBlock dominatee) {
+        dominatees.add(dominatee);
+    }
+
+    public void removeDominatee (BasicBlock dominatee) {
+        dominatees.remove(dominatee);
+    }
+
+    public void clearDominatees () {
+        dominatees.clear();
+    }
+
+    public void computeVariableDefs () {
+        variableDefs.clear();
+        for (TAC tac : instructions) {
+            if (tac instanceof Assign assignment) {
+                variableDefs.add(assignment.dest());
+            }
+        }
     }
 
     // adds the edge this -> successor on both ends

@@ -1,43 +1,54 @@
 package ir.tac;
 
+import java.util.ArrayList;
 import java.util.List;
 
-// dest = phi left right
+// dest = phi arg0 arg1 ...  (one arg per predecessor)
 public class Phi extends Assign {
 
-    private Value left;
-    private Value right;
+    private final List<Value> args;
 
-    public Phi (int id, Variable dest, Value left, Value right) {
+    public Phi (int id, Variable dest, List<Value> args) {
         super(id, dest);
-        this.left = left;
-        this.right = right;
+        this.args = new ArrayList<>(args);
     }
 
-    public Value left () {
-        return left;
+    public Phi (int id, Variable dest, int arity) {
+        super(id, dest);
+        this.args = new ArrayList<>(arity);
+        for (int i = 0; i < arity; i++) {
+            this.args.add(dest);
+        }
     }
 
-    public Value right () {
-        return right;
+    public List<Value> args () {
+        return args;
     }
 
-    public void setLeft (Value left) {
-        this.left = left;
+    public Value arg (int i) {
+        return args.get(i);
     }
 
-    public void setRight (Value right) {
-        this.right = right;
+    public void setArg (int i, Value value) {
+        args.set(i, value);
+    }
+
+    public void addArg (Value value) {
+        args.add(value);
     }
 
     @Override
     public List<Value> uses () {
-        return List.of(left, right);
+        return new ArrayList<>(args);
     }
 
     @Override
     protected String text () {
-        return super.text() + " " + left + " " + right;
+        StringBuilder sb = new StringBuilder(super.text());
+        for (Value arg : args) {
+            sb.append(' ').append(arg);
+        }
+        return sb.toString();
     }
 
     @Override
