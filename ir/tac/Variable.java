@@ -36,6 +36,17 @@ public class Variable implements Value {
         visitor.visit(this);
     }
 
+    // same symbol object and same SSA def
+    @Override
+    public boolean equals (Object o) {
+        return o instanceof Variable v && v.sym == sym && v.def == def;
+    }
+
+    @Override
+    public int hashCode () {
+        return 31 * System.identityHashCode(sym) + def;
+    }
+
     // "x", or "x_5" once SSA has assigned a definition
     @Override
     public String toString () {

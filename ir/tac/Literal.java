@@ -30,6 +30,17 @@ public class Literal implements Value {
         visitor.visit(this);
     }
     
+    // same literal kind and same lexeme
+    @Override
+    public boolean equals (Object o) {
+        return o instanceof Literal l && val.getClass() == l.val.getClass() && toString().equals(l.toString());
+    }
+
+    @Override
+    public int hashCode () {
+        return 31 * val.getClass().hashCode() + toString().hashCode();
+    }
+
     @Override
     public String toString () {
         // ast literals expose their token
