@@ -101,8 +101,17 @@ public class Compiler {
         return cfgs;
     }
 
-    // TODO: run the requested optimizations; for now returns the unoptimized graph
     public String optimization (List<String> optStrings, boolean isLoop, boolean isMax) {
+        List<String> passes = isMax ? ir.cfg.IROptimizer.ALL : optStrings;
+        boolean changed;
+        do {
+            changed = false;
+            for (String opt : passes) {
+                for (ir.cfg.CFG cfg : cfgs) {
+                    changed |= new ir.cfg.IROptimizer(cfg).apply(opt);
+                }
+            }
+        } while ((isLoop || isMax) && changed);
         return cfgs.asDotGraph();
     }
 
