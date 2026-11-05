@@ -43,6 +43,13 @@ public class Phi extends Assign {
     }
 
     @Override
+    public void replaceUses (java.util.function.UnaryOperator<Value> f) {
+        for (int i = 0; i < args.size(); i++) {
+            args.set(i, f.apply(args.get(i)));
+        }
+    }
+
+    @Override
     protected String text () {
         StringBuilder sb = new StringBuilder(super.text());
         for (Value arg : args) {

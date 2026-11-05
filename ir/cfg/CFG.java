@@ -39,6 +39,10 @@ public class CFG implements Iterable<BasicBlock> {
     }
 
     // getters
+    public CFGForest forest () {
+        return forest;
+    }
+
     public Symbol function () {
         return function;
     }

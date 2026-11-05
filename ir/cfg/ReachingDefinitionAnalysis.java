@@ -1,4 +1,5 @@
 package ir.cfg;
+import ir.tac.Call;
 import ir.tac.TAC;
 import ir.tac.Variable;
 import java.util.ArrayDeque;
@@ -47,7 +48,8 @@ public class ReachingDefinitionAnalysis implements IRAnalyzer {
 
     @Override
     public void gen(TAC tac) {
-        if (tac.dest() == null) return;
+        // calls stay in the set so passes can see a global may have changed
+        if (tac.dest() == null && !(tac instanceof Call)) return;
         current.add(tac);
     }
 
