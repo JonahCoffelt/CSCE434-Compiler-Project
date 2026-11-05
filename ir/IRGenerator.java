@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import robusta.Symbol;
 import types.Type;
+import ir.cfg.IROptimizer;
 
 // Walks the type-checked AST and builds the IR - one CFG per function plus main.
 // Expressions leave their result in lastValue
@@ -42,6 +43,10 @@ public class IRGenerator implements NodeVisitor {
             cfg.computeDominanceFrontier();
             cfg.computeVariableDefs();
             cfg.convertToSSA();
+
+            // Optimize the CFG
+            IROptimizer optimizer = new IROptimizer(cfg);
+            optimizer.applyConstantPropagation();
         }
         return forest;
     }

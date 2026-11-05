@@ -12,7 +12,7 @@ public abstract class TAC implements Visitable {
     private boolean eliminated; // NOTE: do not remove instructions
 
     private HashSet<ExpressionKey> availableIn;
-    private HashSet<Value> reachingDef;
+    private HashSet<TAC> reachingDef;
     private HashSet<Variable> liveOut;
 
     protected TAC (int id) {
@@ -20,6 +20,7 @@ public abstract class TAC implements Visitable {
         this.eliminated = false;
         this.availableIn = new HashSet<>();
         this.liveOut = new HashSet<>();
+        this.reachingDef = new HashSet<>();
     }
 
     // getters
@@ -39,7 +40,7 @@ public abstract class TAC implements Visitable {
         return Collections.unmodifiableSet(liveOut);
     }
 
-    public Set<Value> reachingDef() {
+    public Set<TAC> reachingDef() {
         return Collections.unmodifiableSet(reachingDef);
     }
 
@@ -57,7 +58,7 @@ public abstract class TAC implements Visitable {
         this.liveOut = new HashSet<>(liveOut);
     }
 
-    public void setReachingDef (Set<Value> reachingDef) {
+    public void setReachingDef (Set<TAC> reachingDef) {
         this.reachingDef = new HashSet<>(reachingDef);
     }
 
