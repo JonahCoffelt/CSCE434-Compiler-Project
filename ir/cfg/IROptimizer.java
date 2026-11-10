@@ -1,7 +1,11 @@
 package ir.cfg;
+import ir.tac.Assign;
 import ir.tac.Call;
 import ir.tac.Literal;
 import ir.tac.Move;
+import ir.tac.Read;
+import ir.tac.ReadB;
+import ir.tac.ReadF;
 import ir.tac.TAC;
 import ir.tac.Value;
 import ir.tac.Variable;
@@ -9,14 +13,16 @@ import java.util.List;
 
 public class IROptimizer {
     // every pass for the -max flag
-    public static final List<String> ALL = List.of("cp", "cpp");
+    public static final List<String> ALL = List.of("cp", "cpp", "dce");
 
     private final CFG cfg;
     private final ReachingDefinitionAnalysis reachingDefinitionAnalyzer;
+    private final LivenessAnalysis livenessAnalyzer;
 
     public IROptimizer(CFG cfg) {
         this.cfg = cfg;
         this.reachingDefinitionAnalyzer = new ReachingDefinitionAnalysis();
+        this.livenessAnalyzer = new LivenessAnalysis();
     }
 
     // runs a single IR optimization
@@ -26,6 +32,8 @@ public class IROptimizer {
                 return applyConstantPropagation();
             case "cpp":
                 return applyCopyPropagation();
+            case "dce":
+                return applyDeadCodeElimination();
             default:
                 // unimplemented passes are skipped
                 return false;
@@ -97,6 +105,31 @@ public class IROptimizer {
             }
         }
         return changed[0];
+    }
+
+    public boolean applyDeadCodeElimination() {
+        livenessAnalyzer.analyze(cfg);
+        boolean changed = false;
+
+        for (BasicBlock block : cfg.blocks()) {
+            for (TAC tac : block.instructions()) {
+                if (tac.isEliminated()) continue;
+                if (!(tac instanceof Assign a)) continue;
+
+                // skip reads
+                if (tac instanceof Read || tac instanceof ReadF || tac instanceof ReadB) continue;
+
+                // dont kill globals
+                if (cfg.forest().globals().contains(a.dest().symbol())) continue;
+
+                // kill if dead
+                if (!tac.liveOut().contains(a.dest())) {
+                    tac.eliminate();
+                    changed = true;
+                }
+            }
+        }
+        return changed;
     }
 
     // a call may have changed global x before tac

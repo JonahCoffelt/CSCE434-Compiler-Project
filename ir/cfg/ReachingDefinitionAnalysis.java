@@ -49,12 +49,14 @@ public class ReachingDefinitionAnalysis implements IRAnalyzer {
     @Override
     public void gen(TAC tac) {
         // calls stay in the set so passes can see a global may have changed
+        if (tac.isEliminated()) return;
         if (tac.dest() == null && !(tac instanceof Call)) return;
         current.add(tac);
     }
 
     @Override
     public void kill(TAC tac) {
+        if (tac.isEliminated()) return;
         Variable d = tac.dest();
         if (d == null) return;
         current.removeIf(def -> d.equals(def.dest()));
