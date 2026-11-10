@@ -6,6 +6,7 @@ import ir.tac.BinaryOp;
 import ir.tac.Call;
 import ir.tac.Cmp;
 import ir.tac.Div;
+import ir.tac.ExpressionKey;
 import ir.tac.Literal;
 import ir.tac.Load;
 import ir.tac.Mod;
@@ -27,16 +28,18 @@ import robusta.Token;
 
 public class IROptimizer {
     // every pass for the -max flag
-    public static final List<String> ALL = List.of("cp", "cpp", "dce", "cf");
+    public static final List<String> ALL = List.of("cp", "cpp", "dce", "cf", "cse");
 
     private final CFG cfg;
     private final ReachingDefinitionAnalysis reachingDefinitionAnalyzer;
     private final LivenessAnalysis livenessAnalyzer;
+    private final AvailableExpressionAnalysis availableExpressionAnalyzer;
 
     public IROptimizer(CFG cfg) {
         this.cfg = cfg;
         this.reachingDefinitionAnalyzer = new ReachingDefinitionAnalysis();
         this.livenessAnalyzer = new LivenessAnalysis();
+        this.availableExpressionAnalyzer = new AvailableExpressionAnalysis();
     }
 
     // runs a single IR optimization
@@ -50,6 +53,8 @@ public class IROptimizer {
                 return applyDeadCodeElimination();
             case "cf":
                 return applyConstantFolding();
+            case "cse":
+                return applyCommonSubexpressionElimination();
             default:
                 // unimplemented passes are skipped
                 return false;
@@ -208,6 +213,59 @@ public class IROptimizer {
 
     private Literal boolLiteral(boolean value) {
         return new Literal(new ast.BoolLiteral(0, 0, new Token(String.valueOf(value), 0, 0)));
+    }
+
+    public boolean applyCommonSubexpressionElimination() {
+        availableExpressionAnalyzer.analyze(cfg);
+        boolean changed = false;
+        boolean hasCall = cfg.blocks().stream()
+                .anyMatch(bb -> bb.instructions().stream().anyMatch(t -> t instanceof Call));
+
+        for (BasicBlock block : cfg.blocks()) {
+            List<TAC> instrs = block.instructions();
+            for (int i = 0; i < instrs.size(); i++) {
+                TAC tac = instrs.get(i);
+                if (tac.isEliminated()) continue;
+                if (!(tac instanceof BinaryOp b)) continue;
+
+                // a call may change a global operand
+                if (hasCall && (isGlobal(b.left()) || isGlobal(b.right()))) continue;
+
+                // the expression must be available on every path in
+                ExpressionKey key = new ExpressionKey(b);
+                if (!tac.availableIn().contains(key)) continue;
+
+                Variable earlier = earlierResult(block, i, key);
+                if (earlier == null) continue;
+
+                // dest = move <earlier result>, cp/dce clean up the rest
+                instrs.set(i, new Move(tac.id(), b.dest(), earlier));
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    // dest of an instruction computing key that runs before position i of block, or null
+    // SSA operands never change, so any dominating computation holds the same value
+    private Variable earlierResult(BasicBlock block, int i, ExpressionKey key) {
+        for (BasicBlock other : cfg.blocks()) {
+            // only blocks that dominate this one (the set includes the block itself)
+            if (!block.dominatees().contains(other)) continue;
+
+            List<TAC> instrs = other.instructions();
+            int end = other == block ? i : instrs.size();
+            for (int j = 0; j < end; j++) {
+                TAC def = instrs.get(j);
+                if (def.isEliminated() || !(def instanceof BinaryOp d)) continue;
+                if (key.equals(new ExpressionKey(d))) return d.dest();
+            }
+        }
+        return null;
+    }
+
+    private boolean isGlobal(Value v) {
+        return v instanceof Variable x && cfg.forest().globals().contains(x.symbol());
     }
 
     // moves are already folded, and loads read memory
