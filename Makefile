@@ -35,7 +35,7 @@ else
   RUN_INTERPRETER := $(if $(filter interpreter,$(TEST_FILTER)),1,0)
 endif
 
-.PHONY: all robusta graph parser scanner types interpreter run clean test _test_parser _test_scanner _test_types _test_interpreter
+.PHONY: all robusta graph parser scanner types interpreter run clean submit test _test_parser _test_scanner _test_types _test_interpreter
 
 all:
 	javac -cp $(CLI_JAR) $(SOURCES)
@@ -84,6 +84,11 @@ graph:
 
 clean:
 	rm -f robusta/*.class ast/*.class types/*.class ir/*.class ir/tac/*.class ir/cfg/*.class
+
+# Builds first to catch compile errors, then zips only .java sources with folder structure kept
+submit: all
+	rm -f submission.zip
+	zip -r submission.zip robusta ast types ir -i '*.java'
 
 test: robusta
 	@fail=0; \

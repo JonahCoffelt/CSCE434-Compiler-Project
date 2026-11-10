@@ -1,11 +1,12 @@
 package ir.cfg;
-import java.util.ArrayDeque;
-import java.util.Queue;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import ir.tac.Call;
 import ir.tac.TAC;
 import ir.tac.Variable;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Queue;
+import java.util.Set;
 
 
 public class ReachingDefinitionAnalysis implements IRAnalyzer {
@@ -15,6 +16,7 @@ public class ReachingDefinitionAnalysis implements IRAnalyzer {
 
     @Override
     public void analyze(CFG cfg) {
+        visited.clear();
         BFS(cfg);
     }
 
@@ -26,6 +28,12 @@ public class ReachingDefinitionAnalysis implements IRAnalyzer {
         while (!queue.isEmpty()) {
             BasicBlock block = queue.poll();
             if (!merge(block)) continue;
+
+            // empty block
+            if (block.instructions().isEmpty()) {
+                queue.addAll(block.successors());
+                continue;
+            }
 
             current = new HashSet<>(block.instructions().get(0).reachingDef());
             for (TAC tac : block.instructions()) {
@@ -40,7 +48,8 @@ public class ReachingDefinitionAnalysis implements IRAnalyzer {
 
     @Override
     public void gen(TAC tac) {
-        if (tac.dest() == null) return;
+        // calls stay in the set so passes can see a global may have changed
+        if (tac.dest() == null && !(tac instanceof Call)) return;
         current.add(tac);
     }
 
@@ -60,6 +69,12 @@ public class ReachingDefinitionAnalysis implements IRAnalyzer {
             }
         }
 
+        // empty block
+        if (block.instructions().isEmpty()) {
+            visited.add(block);
+            return true;
+        }
+
         TAC first = block.instructions().get(0);
         if (visited.contains(block) && first.reachingDef().equals(newIn)) {
             return false; 
@@ -73,6 +88,18 @@ public class ReachingDefinitionAnalysis implements IRAnalyzer {
     // Helper method to get the reaching definitions of the last instruction in a block
     private Set<TAC> outOf(BasicBlock block) {
         List<TAC> instrs = block.instructions();
+
+        // if empty, union pred outs
+        if (instrs.isEmpty()) {
+            Set<TAC> result = new HashSet<>();
+            for (BasicBlock pred : block.predecessors()) {
+                if (visited.contains(pred)) {
+                    result.addAll(outOf(pred));
+                }
+            }
+            return result;
+        }
+
         TAC last = instrs.get(instrs.size() - 1);
         current = new HashSet<>(last.reachingDef());
         kill(last);
