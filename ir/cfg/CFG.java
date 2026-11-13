@@ -284,6 +284,26 @@ public class CFG implements Iterable<BasicBlock> {
         rename(entry, stacks, children);
     }
 
+    public void convertFromSSA() {
+        for (BasicBlock block : blocks) {
+            for (TAC tac : block.instructions()) {
+                // Skip elims
+                if (tac.isEliminated()) continue;
+                // Skip if not phi
+                if (!(tac instanceof Phi)) continue;
+
+                for (int j = 0; j < block.predecessors().size(); j++) {
+                    BasicBlock pred = block.predecessors().get(j);
+                    TAC last = pred.lastInstruction();
+                    int at = last instanceof Jump ? pred.instructions().indexOf(last) : pred.instructions().size();
+                    pred.instructions().add(at, new Move(forest.nextInstrId(), phi.dest(), phi.arg(j)));
+                }
+                
+                phi.eliminate();
+            }
+        }
+    }
+
     private static Variable version (Symbol sym, int def) {
         Variable v = new Variable(sym);
         v.setDef(def);
