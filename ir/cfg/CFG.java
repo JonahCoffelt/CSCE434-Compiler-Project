@@ -2,6 +2,8 @@ package ir.cfg;
 
 import ir.tac.Assign;
 import ir.tac.Call;
+import ir.tac.Jump;
+import ir.tac.Move;
 import ir.tac.Phi;
 import ir.tac.TAC;
 import ir.tac.Value;
@@ -290,7 +292,7 @@ public class CFG implements Iterable<BasicBlock> {
                 // Skip elims
                 if (tac.isEliminated()) continue;
                 // Skip if not phi
-                if (!(tac instanceof Phi)) continue;
+                if (!(tac instanceof Phi phi)) continue;
 
                 for (int j = 0; j < block.predecessors().size(); j++) {
                     BasicBlock pred = block.predecessors().get(j);
