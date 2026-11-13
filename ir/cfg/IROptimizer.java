@@ -165,20 +165,31 @@ public class IROptimizer {
                 // skip instructions that cannot be constant folded
                 if (!foldable(tac)) continue;
 
-                Literal result = fold(tac);
-                if (result == null) continue;
-
-                // dest = <constant>, keeps the id so SSA names stay the same
-                instrs.set(i, new Move(tac.id(), tac.dest(), result));
-                changed = true;
+                // If both are literals
+                if (tac.uses().stream().allMatch(v -> v instanceof Literal)) {
+                    Literal result = foldLiterals(tac);
+                    // Check that the result is possible (no div 0 etc)
+                    if (result == null) continue;
+                    // Apply the fold
+                    instrs.set(i, new Move(tac.id(), tac.dest(), result));
+                    changed = true;
+                }
+                // At least one is a variable
+                else {
+                    Value result = foldAlgebreic(tac);
+                    // Check that the result is possible (no div 0 etc)
+                    if (result == null) continue;
+                    // Apply the fold
+                    instrs.set(i, new Move(tac.id(), tac.dest(), result));
+                    changed = true;
+                }
             }
         }
         return changed;
     }
 
-    // evaluates tac on its literal operands, or null to leave it alone
-    // only ints and bools: float literals are half precision in the interpreter
-    private Literal fold(TAC tac) {
+    // Folds tac with two literal operands
+    private Literal foldLiterals(TAC tac) {
         List<Value> ops = tac.uses();
         boolean ints = ops.stream().allMatch(v -> v.type() instanceof types.IntType);
         boolean bools = ops.stream().allMatch(v -> v.type() instanceof types.BoolType);
@@ -205,6 +216,79 @@ public class IROptimizer {
             }
         }
         return null;
+    }
+
+    // Fold rules with at least one variable
+    private Value foldAlgebreic(TAC tac) {
+        List<Value> ops = tac.uses();
+        if (ops.size() != 2) return null;
+        Value l = ops.get(0);
+        Value r = ops.get(1);
+        boolean same = l.equals(r);
+
+        // ints only, floats have NaN and infinity
+        if (ops.stream().allMatch(v -> v.type() instanceof types.IntType)) {
+            // x * 0 = 0, x * 1 = x
+            if (tac instanceof Mul) {
+                if (isZero(l) || isZero(r)) return intLiteral(0);
+                if (isLit(l, "1")) return r;
+                if (isLit(r, "1")) return l;
+            }
+            // x + 0 = x
+            if (tac instanceof Add) {
+                if (isZero(l)) return r;
+                if (isZero(r)) return l;
+            }
+            // x - 0 = x, x - x = 0
+            if (tac instanceof Sub) {
+                if (isZero(r)) return l;
+                if (same) return intLiteral(0);
+            }
+            // x / x = 1, x / 1 = x, 0 / x = 0
+            if (tac instanceof Div) {
+                if (same) return intLiteral(1);
+                if (isLit(r, "1")) return l;
+                if (isZero(l)) return intLiteral(0);
+            }
+            // x % x = 0, 0 % x = 0
+            if (tac instanceof Mod) {
+                if (same || isZero(l)) return intLiteral(0);
+            }
+            // x ^ 0 = 1, x ^ 1 = x, 1 ^ x = 1
+            if (tac instanceof Pow) {
+                if (isZero(r) || isLit(l, "1")) return intLiteral(1);
+                if (isLit(r, "1")) return l;
+            }
+            // cmp x x = 0
+            if (tac instanceof Cmp && same) return intLiteral(0);
+        }
+
+        if (ops.stream().allMatch(v -> v.type() instanceof types.BoolType)) {
+            // x and false = false, x and true = x, x and x = x
+            if (tac instanceof And) {
+                if (isLit(l, "false") || isLit(r, "false")) return boolLiteral(false);
+                if (isLit(l, "true")) return r;
+                if (isLit(r, "true")) return l;
+                if (same) return l;
+            }
+            // x or true = true, x or false = x, x or x = x
+            if (tac instanceof Or) {
+                if (isLit(l, "true") || isLit(r, "true")) return boolLiteral(true);
+                if (isLit(l, "false")) return r;
+                if (isLit(r, "false")) return l;
+                if (same) return l;
+            }
+        }
+
+        return null;
+    }
+
+    private boolean isZero(Value v) {
+        return isLit(v, "0");
+    }
+
+    private boolean isLit(Value v, String lexeme) {
+        return v instanceof Literal && v.toString().equals(lexeme);
     }
 
     private Literal intLiteral(int value) {
@@ -272,7 +356,7 @@ public class IROptimizer {
     private boolean foldable(TAC tac) {
         if (!(tac instanceof BinaryOp || tac instanceof UnaryOp)) return false;
         if (tac instanceof Move || tac instanceof Load) return false;
-        return tac.uses().stream().allMatch(v -> v instanceof Literal);
+        return true;
     }
 
     // a call may have changed global x before tac

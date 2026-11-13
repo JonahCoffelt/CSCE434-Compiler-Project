@@ -38,6 +38,7 @@ public class OrphanFunctionElimination {
             }
         }
 
+        // KILL ALL ORPHANS >:)
         List<CFG> orphans = new ArrayList<>();
         for (CFG cfg : forest) {
             if (cfg != forest.main() && !calls.contains(cfg.function())) orphans.add(cfg);
