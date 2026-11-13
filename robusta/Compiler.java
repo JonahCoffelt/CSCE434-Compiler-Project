@@ -107,6 +107,11 @@ public class Compiler {
         do {
             changed = false;
             for (String opt : passes) {
+                // works on the whole program, not one function
+                if (opt.equals("ofe")) {
+                    changed |= new ir.cfg.OrphanFunctionElimination().apply(cfgs);
+                    continue;
+                }
                 for (ir.cfg.CFG cfg : cfgs) {
                     changed |= new ir.cfg.IROptimizer(cfg).apply(opt);
                 }

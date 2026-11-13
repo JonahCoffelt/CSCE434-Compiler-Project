@@ -28,7 +28,7 @@ import robusta.Token;
 
 public class IROptimizer {
     // every pass for the -max flag
-    public static final List<String> ALL = List.of("cp", "cpp", "dce", "cf", "cse");
+    public static final List<String> ALL = List.of("cp", "cpp", "dce", "cf", "cse", "ofe");
 
     private final CFG cfg;
     private final ReachingDefinitionAnalysis reachingDefinitionAnalyzer;
