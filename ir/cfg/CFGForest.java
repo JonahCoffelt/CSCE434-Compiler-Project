@@ -76,7 +76,6 @@ public class CFGForest implements Iterable<CFG> {
         bySymbol.remove(cfg.function());
     }
 
-    // globals, DCE must treat them as live at function exit
     public void addGlobal (Symbol global) {
         globals.add(global);
     }

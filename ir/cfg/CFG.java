@@ -382,7 +382,6 @@ public class CFG implements Iterable<BasicBlock> {
         Set<Variable> result = new HashSet<>();
         for (Variable v : liveness.inOf(entry, null)) {
             if (params.contains(v.symbol())) continue;
-            if (!isMain && forest.globals().contains(v.symbol())) continue;
             result.add(v);
         }
         return result;
