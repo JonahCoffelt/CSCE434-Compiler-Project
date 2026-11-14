@@ -42,6 +42,7 @@ public class IRGenerator implements NodeVisitor {
             cfg.computeDominanceFrontier();
             cfg.computeVariableDefs();
             cfg.convertToSSA();
+            cfg.checkUninitializedVariables();
         }
         return forest;
     }

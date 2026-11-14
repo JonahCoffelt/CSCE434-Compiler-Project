@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import robusta.Symbol;
 
 // Control flow graph for one function
@@ -374,5 +375,40 @@ public class CFG implements Iterable<BasicBlock> {
         }
     }
 
+    public Set<Variable> uninitializedVariables() {
+        LivenessAnalysis liveness = new LivenessAnalysis();
+        liveness.analyze(this);
+
+        Set<Variable> result = new HashSet<>();
+        for (Variable v : liveness.inOf(entry, null)) {
+            if (params.contains(v.symbol())) continue;
+            if (!isMain && forest.globals().contains(v.symbol())) continue;
+            result.add(v);
+        }
+        return result;
+    }
+
+    public void checkUninitializedVariables() {
+        Set<Variable> vars = uninitializedVariables();
+
+        for (Variable var : vars) {
+            // arrays are zero filled already
+            if (var.type() instanceof types.ArrayType) continue;
+
+            // Warning message
+            System.out.println("Warning: " + var.symbol().name() + " is used before it is initialized.");
+
+            // Add zero initalization
+            Value zero;
+            if (var.type() instanceof types.BoolType) {
+                zero = new ir.tac.Literal(new ast.BoolLiteral(0, 0, new robusta.Token("false", 0, 0)));
+            } else if (var.type() instanceof types.FloatType) {
+                zero = new ir.tac.Literal(new ast.FloatLiteral(0, 0, robusta.Token.FLOAT_VAL(0.0f, 0, 0)));
+            } else {
+                zero = new ir.tac.Literal(new ast.IntegerLiteral(0, 0, robusta.Token.INT_VAL(0, 0, 0)));
+            }
+            entry.instructions().add(0, new Move(forest.nextInstrId(), var, zero));
+        }
+    }
     
 }
