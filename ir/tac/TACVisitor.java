@@ -6,6 +6,8 @@ public interface TACVisitor {
     public void visit (Variable v);
     public void visit (Literal l);
     public void visit (ValueList l);
+    public void visit (GlobalAddress g);
+    public void visit (LocalAddress l);
 
     // instructions
     public void visit (Add a);

@@ -21,6 +21,7 @@ public abstract class TAC implements Visitable {
         this.eliminated = false;
         this.availableIn = new HashSet<>();
         this.liveOut = new HashSet<>();
+        this.liveIn = new HashSet<>();
         this.reachingDef = new HashSet<>();
     }
 
@@ -64,7 +65,7 @@ public abstract class TAC implements Visitable {
     }
 
     public void setLiveIn (Set<Variable> liveIn) {
-        this.liveOut = new HashSet<>(liveIn);
+        this.liveIn = new HashSet<>(liveIn);
     }
 
     public void setReachingDef (Set<TAC> reachingDef) {
