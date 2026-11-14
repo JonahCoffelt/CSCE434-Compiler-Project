@@ -3,8 +3,10 @@ package ir.cfg;
 import ir.tac.Assign;
 import ir.tac.Call;
 import ir.tac.Jump;
+import ir.tac.Load;
 import ir.tac.Move;
 import ir.tac.Phi;
+import ir.tac.Store;
 import ir.tac.TAC;
 import ir.tac.Value;
 import ir.tac.Variable;
@@ -15,6 +17,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Set;
 import robusta.Symbol;
 
@@ -410,4 +413,52 @@ public class CFG implements Iterable<BasicBlock> {
         }
     }
     
+    // assumes there are no phis
+    // returns the reload versions
+    // every variable in group shares the slot at addr
+    public Set<Variable> spill(Set<Variable> group, Value addr) {
+        Set<Variable> created = new HashSet<>();
+        for (BasicBlock block : blocks) {
+            ListIterator<TAC> it = block.instructions().listIterator();
+            while (it.hasNext()) {
+                TAC tac = it.next();
+                if (tac.isEliminated()) {
+                    continue;
+                }
+
+                // eliminate moves
+                if (tac instanceof Move m && group.contains(m.dest()) && group.contains(m.operand())) {
+                    m.eliminate();
+                    continue;
+                }
+
+                // if they share the same value, we only need one reload
+                Variable used = null;
+                for (Value x : tac.uses()) {
+                    if (x instanceof Variable var && group.contains(var)) {
+                        used = var;
+                        break;
+                    }
+                }
+
+                // reload into a fresh SSA version
+                if (used != null) {
+                    int id = forest.nextInstrId();
+                    Variable reload = version(used.symbol(), id);
+                    tac.replaceUses(x -> group.contains(x) ? reload : x);
+
+                    it.previous();
+                    it.add(new Load(id, reload, addr));
+                    it.next();
+                    created.add(reload);
+                }
+
+                // store right after the def
+                if (tac.dest() != null && group.contains(tac.dest())) {
+                    it.add(new Store(forest.nextInstrId(), tac.dest(), addr));
+                }
+            }
+        }
+        return created;
+    }
 }

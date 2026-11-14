@@ -2,7 +2,7 @@ package ir.tac;
 
 import robusta.Symbol;
 
-public class Variable implements Value {
+public class Variable implements Value, Comparable<Variable> {
 
     private final Symbol sym;
 
@@ -29,6 +29,13 @@ public class Variable implements Value {
 
     public void setDef(int def) {
         this.def = def;
+    }
+
+    // order by name then by SSA def
+    @Override
+    public int compareTo(Variable other) {
+        int cmp = sym.name().compareTo(other.sym.name());
+        return cmp != 0 ? cmp : Integer.compare(def, other.def);
     }
 
     @Override

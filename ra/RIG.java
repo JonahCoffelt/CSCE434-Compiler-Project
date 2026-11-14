@@ -7,7 +7,10 @@ import ir.tac.Move;
 import ir.tac.TAC;
 import ir.tac.Variable;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class RIG {
     private final Map<Variable, Vertex> adj = new HashMap<>();
@@ -29,7 +32,7 @@ public class RIG {
                 Variable d = tac.dest();
                 if (d == null) continue;
 
-                // destination is not guaranteed to be live since 
+                // destination is not guaranteed to be live
                 addNode(d);
 
                 // record move instruction
@@ -97,6 +100,33 @@ public class RIG {
 
     public Vertex vertex(Variable v) {
         return adj.get(v);
+    }
+
+    public Set<Vertex> vertices() {
+        return new HashSet<>(adj.values());
+    }
+
+    public Set<Vertex> lessThanK(int k) {
+        return adj.values().stream()
+            .filter(v -> v.degree() < k)
+            .collect(Collectors.toSet());
+    }
+
+    public boolean isSimplified() {
+        return adj.isEmpty();
+    }
+
+    // detach v from the graph
+    public void remove(Vertex v) {
+        for (Vertex n : v.interference) {
+            n.interference.remove(v);
+        }
+        for (Vertex n : v.move) {
+            n.move.remove(v);
+        }
+        for (Variable var : v.variables) {
+            adj.remove(var);
+        }
     }
 
     public void coalesce(Vertex a, Vertex b) {

@@ -1,21 +1,43 @@
 package ra;
 
 import ir.tac.Variable;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 
 // edges struct
-public class Vertex {
+public class Vertex implements Comparable<Vertex> {
     public final Set<Variable> variables = new HashSet<>();
     public final Set<Vertex> interference = new HashSet<>();
     public final Set<Vertex> move = new HashSet<>();
+    public int color = -1;
 
     public Vertex() {}
 
     public Vertex(Variable v) {
         variables.add(v);
+    }
+
+    public int color(int k) {
+        boolean[] taken = new boolean[k];
+
+        for (Vertex v : interference) {
+            if (v.color >= 0 && v.color < k) {
+                taken[v.color] = true;
+            }
+        }
+
+        for (int c = 0; c < k; c++) {
+            if (!taken[c]) {
+                color = c;
+                return color;
+            }
+        }
+
+        color = -1;
+        return color;
     }
 
     public int degree() {
@@ -54,5 +76,21 @@ public class Vertex {
         }
 
         return badNeighbors < k;
+    }
+
+    // heuristics
+    public Variable getVariableHead() {
+        return Collections.max(variables);
+    }
+
+    @Override
+    public int compareTo(Vertex other) {
+        // compare interferences
+        int cmp = Integer.compare(degree(), other.degree());
+        if (cmp != 0) return cmp;
+
+        // compare heads
+        cmp = getVariableHead().compareTo(other.getVariableHead());
+        return cmp;
     }
 }
