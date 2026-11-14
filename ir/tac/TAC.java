@@ -14,6 +14,7 @@ public abstract class TAC implements Visitable {
     private HashSet<ExpressionKey> availableIn;
     private HashSet<TAC> reachingDef;
     private HashSet<Variable> liveOut;
+    private HashSet<Variable> liveIn;
 
     protected TAC (int id) {
         this.id = id;
@@ -40,6 +41,10 @@ public abstract class TAC implements Visitable {
         return Collections.unmodifiableSet(liveOut);
     }
 
+    public Set<Variable> liveIn () {
+        return Collections.unmodifiableSet(liveIn);
+    }
+
     public Set<TAC> reachingDef() {
         return Collections.unmodifiableSet(reachingDef);
     }
@@ -56,6 +61,10 @@ public abstract class TAC implements Visitable {
 
     public void setLiveOut (Set<Variable> liveOut) {
         this.liveOut = new HashSet<>(liveOut);
+    }
+
+    public void setLiveIn (Set<Variable> liveIn) {
+        this.liveOut = new HashSet<>(liveIn);
     }
 
     public void setReachingDef (Set<TAC> reachingDef) {
