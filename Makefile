@@ -76,6 +76,7 @@ graph:
 		echo "No graph produced for $(FILE)"; \
 		exit 1; \
 	fi; \
+	printf '%s\n' "$$out" | awk '/^Before optimization/{exit} 1'; \
 	printf '%s\n' "$$out" | awk '/^Before optimization/{f=1;next} /^After optimization/{f=0} f && !/^---/' > graphs/$${name}_pre.dot; \
 	printf '%s\n' "$$out" | awk '/^After optimization/{f=1;next} f && !/^---/' > graphs/$${name}_post.dot; \
 	dot -Tpdf graphs/$${name}_pre.dot -o graphs/$${name}_pre.pdf && \

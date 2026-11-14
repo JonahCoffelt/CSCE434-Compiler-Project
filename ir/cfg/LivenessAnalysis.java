@@ -90,7 +90,7 @@ public class LivenessAnalysis implements IRAnalyzer {
     }
 
     // Helper method to get the live-in set of a block, as seen along the edge from -> block
-    private Set<Variable> inOf(BasicBlock block, BasicBlock from) {
+    Set<Variable> inOf(BasicBlock block, BasicBlock from) {
         List<TAC> instrs = block.instructions();
         Set<Variable> result = new HashSet<>();
 
