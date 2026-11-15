@@ -392,6 +392,9 @@ public class CFG implements Iterable<BasicBlock> {
         Set<Variable> vars = uninitializedVariables();
 
         for (Variable var : vars) {
+            // temporaries are always written before they are read
+            if (var.symbol().name().startsWith("_t")) continue;
+
             // arrays are zero filled already
             if (var.type() instanceof types.ArrayType) continue;
 
