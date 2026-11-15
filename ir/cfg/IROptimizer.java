@@ -3,6 +3,7 @@ import ir.tac.Add;
 import ir.tac.And;
 import ir.tac.Assign;
 import ir.tac.BinaryOp;
+import ir.tac.Call;
 import ir.tac.Cmp;
 import ir.tac.Div;
 import ir.tac.ExpressionKey;
@@ -131,6 +132,11 @@ public class IROptimizer {
         for (BasicBlock block : cfg.blocks()) {
             for (TAC tac : block.instructions()) {
                 if (tac.isEliminated()) continue;
+
+                // never kill calls: the callee may have side effects (I/O, globals, stores)
+                // even when the returned value is unused
+                if (tac instanceof Call) continue;
+
                 if (!(tac instanceof Assign a)) continue;
 
                 // skip reads

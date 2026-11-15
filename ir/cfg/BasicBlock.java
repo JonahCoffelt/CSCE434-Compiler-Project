@@ -143,6 +143,15 @@ public class BasicBlock extends Block implements Iterable<TAC> {
         successor.predecessors.add(this);
     }
 
+    // turns the edge this -> succ into this -> mid -> succ
+    // positions are kept in place, so succ's phi arg j still matches predecessor j
+    void splitEdge (BasicBlock succ, BasicBlock mid) {
+        successors.set(successors.indexOf(succ), mid);
+        mid.predecessors.add(this);
+        mid.successors.add(succ);
+        succ.predecessors.set(succ.predecessors.indexOf(this), mid);
+    }
+
     // removes the edge this -> successor on both ends
     public void removeSuccessor (BasicBlock successor) {
         successors.remove(successor);

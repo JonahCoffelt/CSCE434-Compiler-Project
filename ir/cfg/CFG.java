@@ -1,10 +1,16 @@
 package ir.cfg;
 
 import ir.tac.Assign;
+import ir.tac.BinaryOp;
+import ir.tac.Bra;
+import ir.tac.Branch;
 import ir.tac.Call;
 import ir.tac.Jump;
+import ir.tac.Literal;
 import ir.tac.Load;
 import ir.tac.Move;
+import ir.tac.Not;
+import ir.tac.Output;
 import ir.tac.Phi;
 import ir.tac.Store;
 import ir.tac.TAC;
@@ -290,24 +296,153 @@ public class CFG implements Iterable<BasicBlock> {
         rename(entry, stacks, children);
     }
 
+    // replaces phis with moves at the end of each predecessor
+    // - critical edges are split first so a move only runs on its own edge (lost copy problem)
+    // - all moves on one edge act as one parallel copy (swap problem)
     public void convertFromSSA() {
-        for (BasicBlock block : blocks) {
+        // copy: blocks are added while splitting
+        for (BasicBlock block : new ArrayList<>(blocks)) {
+            List<Phi> phis = new ArrayList<>();
             for (TAC tac : block.instructions()) {
-                // Skip elims
-                if (tac.isEliminated()) continue;
-                // Skip if not phi
-                if (!(tac instanceof Phi phi)) continue;
-
-                for (int j = 0; j < block.predecessors().size(); j++) {
-                    BasicBlock pred = block.predecessors().get(j);
-                    TAC last = pred.lastInstruction();
-                    int at = last instanceof Jump ? pred.instructions().indexOf(last) : pred.instructions().size();
-                    pred.instructions().add(at, new Move(forest.nextInstrId(), phi.dest(), phi.arg(j)));
+                if (tac instanceof Phi phi && !phi.isEliminated()) {
+                    phis.add(phi);
                 }
-                
+            }
+            if (phis.isEmpty()) continue;
+
+            for (int j = 0; j < block.predecessors().size(); j++) {
+                BasicBlock pred = block.predecessors().get(j);
+
+                // critical edge: pred has another successor, so give this edge its own block
+                if (pred.successors().size() > 1) {
+                    pred = splitEdge(pred, block);
+                }
+
+                // gather this edge's parallel copy: phi.dest <- phi.arg(j)
+                List<Variable> dests = new ArrayList<>();
+                List<Value> srcs = new ArrayList<>();
+                for (Phi phi : phis) {
+                    if (!phi.dest().equals(phi.arg(j))) {
+                        dests.add(phi.dest());
+                        srcs.add(phi.arg(j));
+                    }
+                }
+
+                // insert before the block's jump, if any
+                TAC last = pred.lastInstruction();
+                int at = last instanceof Jump ? pred.instructions().indexOf(last) : pred.instructions().size();
+                pred.instructions().addAll(at, sequentialize(dests, srcs));
+            }
+
+            for (Phi phi : phis) {
                 phi.eliminate();
             }
         }
+
+        applyLiteralLowering();
+    }
+
+    // new block on the edge pred -> succ; returns it
+    private BasicBlock splitEdge (BasicBlock pred, BasicBlock succ) {
+        BasicBlock mid = newBlock();
+        pred.splitEdge(succ, mid);
+
+        // a jump to succ now goes to mid
+        if (pred.lastInstruction() instanceof Jump jump && jump.target() == succ) {
+            jump.setTarget(mid);
+        }
+
+        // explicit jump: mid is placed at the end of the block list, not next to succ
+        mid.addTAC(new Bra(forest.nextInstrId(), succ));
+        return mid;
+    }
+
+    // orders a parallel copy (all dests[i] <- srcs[i] at once) into sequential moves
+    private List<TAC> sequentialize (List<Variable> dests, List<Value> srcs) {
+        List<TAC> moves = new ArrayList<>();
+        dests = new ArrayList<>(dests);
+        srcs = new ArrayList<>(srcs);
+
+        while (!dests.isEmpty()) {
+            // a copy is safe if no other pending copy still needs to read its dest
+            int ready = -1;
+            for (int i = 0; i < dests.size() && ready < 0; i++) {
+                if (!srcs.contains(dests.get(i))) {
+                    ready = i;
+                }
+            }
+
+            if (ready >= 0) {
+                moves.add(new Move(forest.nextInstrId(), dests.remove(ready), srcs.remove(ready)));
+                continue;
+            }
+
+            // only cycles are left (e.g. a <- b, b <- a): save one dest in a temp to break it
+            Variable saved = dests.get(0);
+            Variable temp = forest.newTemp(saved.type());
+            moves.add(new Move(forest.nextInstrId(), temp, saved));
+            for (int i = 0; i < srcs.size(); i++) {
+                if (srcs.get(i).equals(saved)) {
+                    srcs.set(i, temp);
+                }
+            }
+        }
+        return moves;
+    }
+
+    // puts literals into temps where DLX needs a register:
+    // - binary ops with a literal on the left (non-commutative, or both sides literal)
+    // - write / store / branch values, not operands, and call arguments
+    public void applyLiteralLowering () {
+        for (BasicBlock block : blocks) {
+            ListIterator<TAC> it = block.instructions().listIterator();
+            while (it.hasNext()) {
+                TAC tac = it.next();
+                if (tac.isEliminated()) continue;
+
+                // loads go before tac
+                it.previous();
+
+                switch (tac) {
+                    case BinaryOp op -> {
+                        if (op.left() instanceof Literal lit
+                                && (!op.isCommutative() || op.right() instanceof Literal)) {
+                            op.setLeft(lowerLiteral(lit, it));
+                        }
+                    }
+                    case Output out -> {
+                        if (out.value() instanceof Literal lit) out.setValue(lowerLiteral(lit, it));
+                    }
+                    case Store store -> {
+                        if (store.value() instanceof Literal lit) store.setValue(lowerLiteral(lit, it));
+                    }
+                    case Branch branch -> {
+                        if (branch.value() instanceof Literal lit) branch.setValue(lowerLiteral(lit, it));
+                    }
+                    case Not not -> {
+                        if (not.operand() instanceof Literal lit) not.setOperand(lowerLiteral(lit, it));
+                    }
+                    case Call call -> {
+                        int i = 0;
+                        for (Value arg : call.args()) {
+                            if (arg instanceof Literal lit) call.args().set(i, lowerLiteral(lit, it));
+                            i++;
+                        }
+                    }
+                    default -> {}
+                }
+
+                // back past tac
+                it.next();
+            }
+        }
+    }
+
+    // inserts "temp = move lit" at the iterator position, returns temp
+    private Variable lowerLiteral (Literal lit, ListIterator<TAC> it) {
+        Variable temp = forest.newTemp(lit.type());
+        it.add(new Move(forest.nextInstrId(), temp, lit));
+        return temp;
     }
 
     private static Variable version (Symbol sym, int def) {
