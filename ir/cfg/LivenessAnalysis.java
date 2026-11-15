@@ -1,13 +1,13 @@
 package ir.cfg;
-import java.util.ArrayDeque;
-import java.util.Queue;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import ir.tac.Phi;
 import ir.tac.TAC;
 import ir.tac.Value;
 import ir.tac.Variable;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Queue;
+import java.util.Set;
 
 
 public class LivenessAnalysis implements IRAnalyzer {
@@ -42,6 +42,7 @@ public class LivenessAnalysis implements IRAnalyzer {
                 tac.setLiveOut(current);
                 kill(tac);
                 gen(tac);
+                tac.setLiveIn(current);
             }
 
             queue.addAll(block.predecessors());

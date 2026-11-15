@@ -3,7 +3,7 @@ package ir;
 import ast.*;
 import ir.cfg.*;
 import ir.tac.*;
-import ir.tac.Literal; // ast and ir.tac both have Literal; this picks the TAC one
+import ir.tac.Literal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,7 +69,7 @@ public class IRGenerator implements NodeVisitor {
         return forest.newTemp(type);
     }
 
-    // type stored at a designator: the variable's type, or the element type for a[i]
+    // type stored at a designator
     private Type designatorType (Expression designator) {
         if (designator instanceof AddressOf a) {
             return a.symbol().type();
@@ -104,7 +104,7 @@ public class IRGenerator implements NodeVisitor {
         return cmp;
     }
 
-    // the branch condition that is true when the relation holds (applied to cmp's -1/0/1)
+    // the branch condition that is true when the relation holds
     private Branch.Cond relationCond (Relation rel) {
         return switch (rel.operator().kind()) {
             case EQUAL_TO      -> Branch.Cond.EQ;
@@ -117,7 +117,7 @@ public class IRGenerator implements NodeVisitor {
         };
     }
 
-    // size in bytes: 4 per int/float/bool, arrays are size * element size
+    // size in bytes
     private int sizeOf (Type type) {
         if (type instanceof types.ArrayType array) {
             if (array.size() == null) {
@@ -128,7 +128,7 @@ public class IRGenerator implements NodeVisitor {
         return 4;
     }
 
-    // an int constant operand, e.g. #4 for an element size or #1 for ++
+    // an int constant operand
     private Literal intLiteral (int value) {
         return new Literal(new IntegerLiteral(0, 0, robusta.Token.INT_VAL(value, 0, 0)));
     }
@@ -160,6 +160,20 @@ public class IRGenerator implements NodeVisitor {
         return currentCFG.newBlock();
     }
 
+    private void storeGlobals () {
+        for (Symbol global : forest.globals()) {
+            if (global.type() instanceof types.ArrayType) continue;
+            emit(new Store(nextId(), new Variable(global), new GlobalAddress(global)));
+        }
+    }
+
+    private void loadGlobals () {
+        for (Symbol global : forest.globals()) {
+            if (global.type() instanceof types.ArrayType) continue;
+            emit(new Load(nextId(), new Variable(global), new GlobalAddress(global)));
+        }
+    }
+
     // literal ====================================================================
 
     @Override
@@ -181,7 +195,15 @@ public class IRGenerator implements NodeVisitor {
 
     @Override
     public void visit (AddressOf node) {
-        lastValue = new Variable(node.symbol());
+        Symbol sym = node.symbol();
+
+        // array params hold a pointer so they stay variables
+        if (sym.type() instanceof types.ArrayType && !currentCFG.params().contains(sym)) {
+            lastValue = forest.globals().contains(sym) ? new GlobalAddress(sym) : new LocalAddress(sym);
+            return;
+        }
+        
+        lastValue = new Variable(sym);
     }
 
     @Override
@@ -413,8 +435,12 @@ public class IRGenerator implements NodeVisitor {
             }
             Type returnType = ((types.FuncType) function.type()).returnType();
             Variable dest = returnType instanceof types.VoidType ? null : newTemp(returnType);
+
+            storeGlobals();
             emit(new Call(nextId(), dest, function, args));
             lastValue = dest;
+            loadGlobals();
+
             return;
         }
 
@@ -579,6 +605,7 @@ public class IRGenerator implements NodeVisitor {
     public void visit (FunctionDeclaration node) {
         currentCFG = forest.newFunction(node.symbol(), node.params());
         currentBlock = currentCFG.entry();
+        loadGlobals();
 
         // create exit block
         BasicBlock exit = currentCFG.newBlock();
@@ -593,6 +620,8 @@ public class IRGenerator implements NodeVisitor {
         // go to exit after body
         currentBlock.addSuccessor(exit);
         currentBlock = exit;
+
+        storeGlobals();
         emit(new Return(nextId(), returnVar));
     }
 
@@ -623,6 +652,10 @@ public class IRGenerator implements NodeVisitor {
         // main
         currentCFG = forest.newMain(node.main());
         currentBlock = currentCFG.entry();
+
+        // zero globals
+        loadGlobals();
+
         BasicBlock exit = currentCFG.newBlock();
         currentCFG.setExit(exit);
 
