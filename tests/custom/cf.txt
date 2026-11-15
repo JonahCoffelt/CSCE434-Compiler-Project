@@ -1,0 +1,10 @@
+main
+
+int x;
+
+{
+    x = 2 + 1;
+    x = x + 1;
+    x = x + 1;
+    call printInt(x);
+}.
