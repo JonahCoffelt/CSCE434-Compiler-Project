@@ -9,9 +9,16 @@ import ir.tac.*;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import ra.Allocations;
+import ra.RA;
 import robusta.Symbol;
 
 public class DLXEmitter {
+
+    private static final int RETURN_VALUE_REG = 27;
+    private static final int RETURN_ADDRESS_REG = 31; // set by JSR
+
+    private final int numRegs;
 
     private final List<DLXInstruction> program = new ArrayList<>();
 
@@ -19,6 +26,14 @@ public class DLXEmitter {
     private final HashMap<Symbol, Integer> functionStarts = new HashMap<>();
     private final HashMap<BasicBlock, Integer> blockStarts = new HashMap<>();
 
+    // register allocation of the function being emitted
+    private Allocations allocs;
+
+    public DLXEmitter (int numRegs) {
+        this.numRegs = numRegs;
+    }
+
+    // expects the IR to already be out of SSA
     public List<DLXInstruction> emit (CFGForest forest) {
         // main first: execution starts at address 0
         emitFunction(forest.main());
@@ -31,6 +46,11 @@ public class DLXEmitter {
     }
 
     private void emitFunction (CFG cfg) {
+        // allocate registers (may insert spill loads/stores into the CFG)
+        RA ra = new RA();
+        ra.allocate(cfg, numRegs);
+        allocs = ra.allocs();
+
         functionStarts.put(cfg.function(), program.size());
 
         for (BasicBlock block : cfg) {
@@ -47,61 +67,175 @@ public class DLXEmitter {
     // translate one TAC into DLX instructions
     private void emit (TAC tac) {
         switch (tac) {
-            case Add add -> emitAdd(add);
-            default -> throw new UnsupportedOperationException("no DLX for: " + tac);
+            case Add a  -> emitBinaryOp(a, Op.ADD);
+            case Sub s  -> emitBinaryOp(s, Op.SUB);
+            case Mul m  -> emitBinaryOp(m, Op.MUL);
+            case Div d  -> emitBinaryOp(d, Op.DIV);
+            case Mod m  -> emitBinaryOp(m, Op.MOD);
+            case Pow p  -> emitBinaryOp(p, Op.POW);
+            case And a  -> emitBinaryOp(a, Op.AND);
+            case Or o   -> emitBinaryOp(o, Op.OR);
+            case Cmp c  -> emitBinaryOp(c, Op.CMP);
+            case Adda a -> emitBinaryOp(a, Op.ADD);
+
+            case Read r    -> emitReadOp(r, Op.RDI);
+            case ReadF r   -> emitReadOp(r, Op.RDF);
+            case ReadB r   -> emitReadOp(r, Op.RDB);
+            case Write w   -> emitWriteOp(w, Op.WRI);
+            case WriteF w  -> emitWriteOp(w, Op.WRF);
+            case WriteB w  -> emitWriteOp(w, Op.WRB);
+            case WriteNL w -> append(DLXInstruction.writeNL());
+
+            case Return r  -> emitReturn(r);
+            case End e     -> emitEnd();
+            default -> throw new UnsupportedOperationException("[DLX EMIT ERROR] No DLX for: " + tac);
         }
     }
 
-    // dest = left + right
-    private void emitAdd (Add add) {
-        boolean isFloat = add.dest().type() instanceof types.FloatType;
-        Op regOp = isFloat ? Op.FADD : Op.ADD;
+    private void emitBinaryOp(BinaryOp binaryOpTac, Op op) {
+        // Determine if int or float op (from the operand: cmp's dest is int even for floats)
+        boolean isFloat = binaryOpTac.left().type() instanceof types.FloatType;
+        Op regOp = isFloat ? toFloatOp(op) : op;
 
-        int dest = reg(add.dest());
-        Value left = add.left();
-        Value right = add.right();
+        // Get values from tac
+        int dest = reg(binaryOpTac.dest());
+        Value left = binaryOpTac.left();
+        Value right = binaryOpTac.right();
 
-        // add is commutative: put a literal (if any) on the right
-        if (left instanceof Literal) {
+        // Put commutative literals on right
+        if (isCommutative(regOp) && left instanceof Literal) {
             Value tmp = left;
             left = right;
             right = tmp;
         }
 
-        if (left instanceof Literal l) {
-            // both literals: dest = 0 + l, then dest += r
-            addImmediate(isFloat, dest, 0, l);
-            addImmediate(isFloat, dest, dest, (Literal) right);
-        } else if (right instanceof Literal r) {
-            addImmediate(isFloat, dest, reg(left), r);
-        } else {
-            add(DLXInstruction.of(regOp, dest, reg(left), reg(right)));
+        // Check
+        if ((left instanceof Literal)) {
+            throw new IllegalStateException("[DLX EMIT ERROR] Attempted to emit illegal (literal) op (...).");
+        }
+
+        // Determine layout
+        if (right instanceof Literal r) {
+            appendOpImmediate(regOp, isFloat, dest, reg(left), r);
+        }
+        else {
+            append(DLXInstruction.binaryOp(regOp, dest, reg(left), reg(right)));
         }
     }
 
-    // dest = src + literal (ADDI / fADDI)
-    private void addImmediate (boolean isFloat, int dest, int src, Literal lit) {
+    private void emitReadOp(TAC readOpTac, Op op) {
+        int dest = reg(readOpTac.dest());
+        append(DLXInstruction.read(op, dest));
+    }
+
+    private void emitWriteOp(Output writeOpTac, Op op) {
+        int source = reg(writeOpTac.value());
+        append(DLXInstruction.write(op, source));
+    }
+
+    private void emitReturn(Return returnTac) {
+        // copy the return value (if any) into the return-value register: ADD R27, Rv, R0
+        Value value = returnTac.value();
+        if (value instanceof Literal lit) {
+            appendOpImmediate(Op.ADD, lit.type() instanceof types.FloatType, RETURN_VALUE_REG, 0, lit);
+        } else if (value != null) {
+            append(DLXInstruction.binaryOp(Op.ADD, RETURN_VALUE_REG, reg(value), 0));
+        }
+
+        // TODO: epilogue (restore FP/SP/R31) goes here once the calling convention exists
+
+        // jump back to the caller (return address is in R31)
+        append(DLXInstruction.ret(RETURN_ADDRESS_REG));
+    }
+
+    private void emitEnd() {
+        append(DLXInstruction.ret(0));
+    }
+
+    // dest = src op literal (op is the register form; converted to the immediate form here)
+    private void appendOpImmediate (Op op, boolean isFloat, int dest, int src, Literal lit) {
+        op = toImmediateOp(op);
         if (isFloat) {
-            add(DLXInstruction.floatImm(Op.FADDI, dest, src, Float.parseFloat(lit.toString())));
+            append(DLXInstruction.floatOp(op, dest, src, Float.parseFloat(lit.toString())));
         } else {
-            add(DLXInstruction.of(Op.ADDI, dest, src, Integer.parseInt(lit.toString())));
+            append(DLXInstruction.binaryOp(op, dest, src, intValue(lit)));
         }
     }
 
-    // register holding a variable
-    // TODO: replace with register allocator result (and spill handling)
-    private final HashMap<Variable, Integer> registers = new HashMap<>();
+    // int / bool literal as an int (true = 1, false = 0)
+    private int intValue (Literal lit) {
+        return switch (lit.toString()) {
+            case "true"  -> 1;
+            case "false" -> 0;
+            default      -> Integer.parseInt(lit.toString());
+        };
+    }
 
+    // physical register holding v
     private int reg (Value v) {
-        Integer r = registers.get((Variable) v);
-        if (r == null) {
-            throw new IllegalStateException("no register for " + v);
+        if (!(v instanceof Variable var)) {
+            throw new IllegalStateException("[DLX EMIT ERROR] No register for non-variable: " + v);
         }
-        return r;
+        Integer color = allocs.registers.get(var);
+        if (color == null) {
+            throw new IllegalStateException("[DLX EMIT ERROR] Variable was not allocated: " + var);
+        }
+        return color + 1;
+    }
+
+    private boolean isCommutative(Op op) {
+        return switch (op) {
+            case ADD, MUL, AND, OR, XOR, FADD, FMUL -> true;
+            default -> false;
+        };
+    }
+
+    private Op toFloatOp(Op op) {
+        return switch (op) {
+            case ADD  -> Op.FADD;
+            case SUB  -> Op.FSUB;
+            case MUL  -> Op.FMUL;
+            case DIV  -> Op.FDIV;
+            case MOD  -> Op.FMOD;
+            case CMP  -> Op.FCMP;
+            case ADDI -> Op.FADDI;
+            case SUBI -> Op.FSUBI;
+            case MULI -> Op.FMULI;
+            case DIVI -> Op.FDIVI;
+            case MODI -> Op.FMODI;
+            case CMPI -> Op.FCMPI;
+            default -> throw new IllegalArgumentException("[DLX EMIT ERROR] No float version of " + op);
+        };
+    }
+
+    private Op toImmediateOp(Op op) {
+        return switch (op) {
+            case ADD  -> Op.ADDI;
+            case SUB  -> Op.SUBI;
+            case MUL  -> Op.MULI;
+            case DIV  -> Op.DIVI;
+            case MOD  -> Op.MODI;
+            case POW  -> Op.POWI;
+            case CMP  -> Op.CMPI;
+            case OR   -> Op.ORI;
+            case AND  -> Op.ANDI;
+            case BIC  -> Op.BICI;
+            case XOR  -> Op.XORI;
+            case LSH  -> Op.LSHI;
+            case ASH  -> Op.ASHI;
+            case CHK  -> Op.CHKI;
+            case FADD -> Op.FADDI;
+            case FSUB -> Op.FSUBI;
+            case FMUL -> Op.FMULI;
+            case FDIV -> Op.FDIVI;
+            case FMOD -> Op.FMODI;
+            case FCMP -> Op.FCMPI;
+            default -> throw new IllegalArgumentException("[DLX EMIT ERROR] No immediate version of " + op);
+        };
     }
 
     // append an instruction and record its line
-    private void add (DLXInstruction instr) {
+    private void append(DLXInstruction instr) {
         instr.setLineNumber(program.size());
         program.add(instr);
     }

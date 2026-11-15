@@ -4,21 +4,18 @@ import ir.cfg.BasicBlock;
 import robusta.DLX;
 import robusta.Symbol;
 
-// One DLX instruction. Create through the static factories below.
-// Branches/calls are created with a symbolic target (block/function) and
-// resolved to a numeric c in the emitter's second pass.
 public class DLXInstruction {
 
     private final Op op;
     private int a;
     private int b;
     private int c;
-    private float fc;            // immediate for fADDI..fCMPI
+    private float fc;
 
-    private int lineNumber;      // index (in words) of this instruction in the program
+    private int lineNumber;
 
-    private BasicBlock target;   // unresolved branch target
-    private Symbol callee;       // unresolved call target
+    private BasicBlock target;
+    private Symbol callee;
 
     private DLXInstruction (Op op, int a, int b, int c) {
         this.op = op;
@@ -28,16 +25,18 @@ public class DLXInstruction {
         this.lineNumber = -1;
     }
 
-    // a = b op c (register and immediate variants, loads/stores, ARRCPY)
-    public static DLXInstruction of (Op op, int a, int b, int c) {
+    // Factories
+
+    // a = b op c
+    public static DLXInstruction binaryOp (Op op, int a, int b, int c) {
         return new DLXInstruction(op, a, b, c);
     }
 
-    // a = b op float c (fADDI..fCMPI)
-    public static DLXInstruction floatImm (Op op, int a, int b, float c) {
-        DLXInstruction instr = new DLXInstruction(op, a, b, 0);
-        instr.fc = c;
-        return instr;
+    // a = b op float c
+    public static DLXInstruction floatOp (Op op, int a, int b, float c) {
+        DLXInstruction instruction = new DLXInstruction(op, a, b, 0);
+        instruction.fc = c;
+        return instruction;
     }
 
     // conditional branch on register reg to a block (BEQ..BGT)
@@ -47,12 +46,12 @@ public class DLXInstruction {
         return instr;
     }
 
-    // unconditional branch: BEQ R0 target
+    // BEQ R0 target
     public static DLXInstruction jump (BasicBlock target) {
         return branch(Op.BEQ, 0, target);
     }
 
-    // JSR to a function
+    // JSR to function
     public static DLXInstruction call (Symbol function) {
         DLXInstruction instr = new DLXInstruction(Op.JSR, 0, 0, 0);
         instr.callee = function;
@@ -84,18 +83,10 @@ public class DLXInstruction {
         return new DLXInstruction(op, reg, 0, c);
     }
 
-    // getters / setters ========================================================
+    // getters and setters
 
     public Op op () {
         return op;
-    }
-
-    public int lineNumber () {
-        return lineNumber;
-    }
-
-    public void setLineNumber (int lineNumber) {
-        this.lineNumber = lineNumber;
     }
 
     public BasicBlock target () {
@@ -106,18 +97,26 @@ public class DLXInstruction {
         return callee;
     }
 
+    public int lineNumber () {
+        return lineNumber;
+    }
+
+    public void setLineNumber (int lineNumber) {
+        this.lineNumber = lineNumber;
+    }
+
     public boolean needsResolve () {
         return target != null || callee != null;
     }
 
 
-    // branch offset is relative, in words
+    // set the branch offset, relative in words
     public void resolveBranch (int targetLine) {
         c = targetLine - lineNumber;
         target = null;
     }
 
-    // JSR address is absolute, in bytes
+    // set the callee location, absolute in bytes
     public void resolveCall (int targetLine) {
         c = targetLine * 4;
         callee = null;
