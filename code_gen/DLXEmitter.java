@@ -55,6 +55,15 @@ public class DLXEmitter {
                 emitFunction(cfg);
             }
         }
+
+        for (DLXInstruction instr : program) {
+            if (instr.target() != null) {
+                instr.resolveBranch(blockStarts.get(instr.target()));   // relative, in words
+            } else if (instr.callee() != null) {
+                instr.resolveCall(functionStarts.get(instr.callee()));  // absolute, in bytes
+            }
+        }
+
         return program;
     }
 
@@ -66,13 +75,24 @@ public class DLXEmitter {
 
         functionStarts.put(cfg.function(), program.size());
 
-        for (BasicBlock block : cfg) {
+        // blocks are emitted in this order
+        List<BasicBlock> order = cfg.blocks();
+
+        for (int i = 0; i < order.size(); i++) {
+            BasicBlock block = order.get(i);
             blockStarts.put(block, program.size());
 
             for (TAC tac : block.instructions()) {
                 if (!tac.isEliminated()) {
                     emit(tac);
                 }
+            }
+
+            // a block without an unconditional jump continues into its fall-through
+            BasicBlock fall = block.fallThrough();
+            BasicBlock next = i + 1 < order.size() ? order.get(i + 1) : null;
+            if (fall != null && fall != next) {
+                append(DLXInstruction.jump(fall));
             }
         }
     }
@@ -101,9 +121,13 @@ public class DLXEmitter {
 
             case Return r  -> emitReturn(r);
             case Move m    -> emitMove(m);
+            case Not n     -> emitNot(n);
             case Load l    -> emitLoad(l);
             case Store s   -> emitStore(s);
             case End e     -> emitEnd();
+
+            case Branch b -> append(DLXInstruction.branch(conditionToOp(b.cond()), reg(b.value()), b.target()));
+            case Bra b    -> append(DLXInstruction.jump(b.target()));
             default -> throw new UnsupportedOperationException("[DLX EMIT ERROR] No DLX for: " + tac);
         }
     }
@@ -167,6 +191,12 @@ public class DLXEmitter {
 
     private void emitEnd() {
         append(DLXInstruction.ret(0));
+    }
+
+    // dest = not operand: bools are 0/1, so flip the low bit (XORI d, s, 1)
+    // literal operands are lowered to a temp before this
+    private void emitNot (Not notTac) {
+        append(DLXInstruction.binaryOp(Op.XORI, reg(notTac.dest()), reg(notTac.operand()), 1));
     }
 
     // dest = load address
@@ -307,6 +337,14 @@ public class DLXEmitter {
             case FMOD -> Op.FMODI;
             case FCMP -> Op.FCMPI;
             default -> throw new IllegalArgumentException("[DLX EMIT ERROR] No immediate version of " + op);
+        };
+    }
+
+    private Op conditionToOp(Branch.Cond cond) {
+        return switch (cond) {
+            case EQ -> Op.BEQ;  case NE -> Op.BNE;
+            case LT -> Op.BLT;  case LE -> Op.BLE;
+            case GT -> Op.BGT;  case GE -> Op.BGE;
         };
     }
 
