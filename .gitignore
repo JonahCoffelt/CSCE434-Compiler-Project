@@ -7,3 +7,5 @@
 graphs/
 submission.zip
 pdf/
+*.asm
+*.o

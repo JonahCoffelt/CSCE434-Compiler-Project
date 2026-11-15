@@ -149,10 +149,29 @@ public class CompilerTester {
         String[] optArgs = cmd.getOptionValues("opt");
         List<String> optArguments = (optArgs!=null && optArgs.length != 0) ? Arrays.asList(optArgs) : new ArrayList<String>();
         dotgraph_text = c.optimization(optArguments, cmd.hasOption("loop"), cmd.hasOption("max"));
-        // Dot graph after optimization
-        System.out.println("After optimization");
-        System.out.println("-".repeat(100));
-        System.out.println(dotgraph_text);
+        // graph mode: print the optimized graph and stop
+        if (cmd.hasOption("cfg")) {
+            System.out.println("After optimization");
+            System.out.println("-".repeat(100));
+            System.out.println(dotgraph_text);
+            return;
+        }
+
+        // code generation: compile to DLX and run it
+        try {
+            int[] program = c.genCode();
+
+            // save foo.asm and foo.o next to foo.txt
+            int dot = sourceFile.lastIndexOf('.');
+            c.writeCode(dot > 0 ? sourceFile.substring(0, dot) : sourceFile);
+
+            DLX.load(program);
+            DLX.execute(in);
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.out.println("Error caught - see stderr for stack trace " + e.getMessage());
+            System.exit(-6);
+        }
         // we expect after this, there is file recording all transformations your compiler did
         // e.g., if we run -s test000.txt -o cp -o cf -o dce -loop
         // the file will have the name "record_test000_cp_cf_dce_loop.txt"

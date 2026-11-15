@@ -14,12 +14,15 @@ ROBUSTA_SOURCES := \
 	robusta/CompilerTester3.java \
 	robusta/Interpreter.java \
 	robusta/ScannerTester.java \
+	robusta/DLX.java \
 
 AST_SOURCES   := $(wildcard ast/*.java)
 TYPES_SOURCES := $(wildcard types/*.java)
 IR_SOURCES    := $(wildcard ir/*.java) $(wildcard ir/tac/*.java) $(wildcard ir/cfg/*.java)
+RA_SOURCES    := $(wildcard ra/*.java)
+CODEGEN_SOURCES := $(wildcard code_gen/*.java) $(wildcard code_gen/instructions/*.java)
 
-SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES) $(IR_SOURCES)
+SOURCES := $(ROBUSTA_SOURCES) $(AST_SOURCES) $(TYPES_SOURCES) $(IR_SOURCES) $(RA_SOURCES) $(CODEGEN_SOURCES)
 
 # make test | make test parser | make test scanner | make test types | make test interpreter
 TEST_FILTER := $(strip $(filter parser scanner types interpreter,$(MAKECMDGOALS)))
@@ -35,7 +38,7 @@ else
   RUN_INTERPRETER := $(if $(filter interpreter,$(TEST_FILTER)),1,0)
 endif
 
-.PHONY: all robusta graph parser scanner types interpreter run clean submit test _test_parser _test_scanner _test_types _test_interpreter
+.PHONY: all robusta graph dlx parser scanner types interpreter run clean submit test _test_parser _test_scanner _test_types _test_interpreter
 
 all:
 	javac -cp $(CLI_JAR) $(SOURCES)
@@ -83,8 +86,24 @@ graph:
 	dot -Tpdf graphs/$${name}_post.dot -o graphs/$${name}_post.pdf && \
 	echo "Wrote graphs/$${name}_pre.pdf and graphs/$${name}_post.pdf"
 
+# make dlx FILE=path/to/program.txt [IN=path/to/input.in] [NR=24] [OPT="-o cf -o dce -loop"]
+# Compiles the program to DLX and runs it on the simulator.
+# IN defaults to the .in file next to FILE, if there is one.
+dlx:
+	@javac -cp $(CLI_JAR) $(SOURCES)
+	@if [ -z "$(FILE)" ]; then echo 'usage: make dlx FILE=path/to/program.txt [IN=input.in] [NR=24] [OPT="-o cf ..."]'; exit 1; fi
+	@if [ ! -f "$(FILE)" ]; then echo "No such file: $(FILE)"; exit 1; fi
+	@in="$(IN)"; \
+	if [ -z "$$in" ] && [ -f "$${FILE%.txt}.in" ]; then in="$${FILE%.txt}.in"; fi; \
+	if [ -n "$$in" ]; then \
+		java -cp $(CP) robusta.CompilerTester -s "$(FILE)" -i "$$in" -nr $(or $(NR),24) $(OPT); \
+	else \
+		java -cp $(CP) robusta.CompilerTester -s "$(FILE)" -nr $(or $(NR),24) $(OPT); \
+	fi
+
 clean:
-	rm -f robusta/*.class ast/*.class types/*.class ir/*.class ir/tac/*.class ir/cfg/*.class
+	rm -f robusta/*.class ast/*.class types/*.class ir/*.class ir/tac/*.class ir/cfg/*.class ra/*.class code_gen/*.class code_gen/instructions/*.class
+	find . -path ./.git -prune -o \( -name '*.asm' -o -name '*.o' \) -type f -print -exec rm -f {} +
 
 # Builds first to catch compile errors, then zips only .java sources with folder structure kept
 submit: all

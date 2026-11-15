@@ -16,6 +16,7 @@ import robusta.Symbol;
 public class DLXEmitter {
 
     private static final int RETURN_VALUE_REG = 27;
+    private static final int GLOBALS_REG = 30;
     private static final int RETURN_ADDRESS_REG = 31; // set by JSR
 
     private final int numRegs;
@@ -29,12 +30,24 @@ public class DLXEmitter {
     // register allocation of the function being emitted
     private Allocations allocs;
 
+    // offset of each scalar global from R30 (globals live at negative offsets)
+    private final HashMap<Symbol, Integer> globalOffsets = new HashMap<>();
+
     public DLXEmitter (int numRegs) {
         this.numRegs = numRegs;
     }
 
     // expects the IR to already be out of SSA
     public List<DLXInstruction> emit (CFGForest forest) {
+        // TODO: global arrays
+        int offset = 0;
+        for (Symbol global : forest.globals()) {
+            if (!(global.type() instanceof types.ArrayType)) {
+                offset -= 4;
+                globalOffsets.put(global, offset);
+            }
+        }
+
         // main first: execution starts at address 0
         emitFunction(forest.main());
         for (CFG cfg : forest) {
@@ -87,6 +100,9 @@ public class DLXEmitter {
             case WriteNL w -> append(DLXInstruction.writeNL());
 
             case Return r  -> emitReturn(r);
+            case Move m    -> emitMove(m);
+            case Load l    -> emitLoad(l);
+            case Store s   -> emitStore(s);
             case End e     -> emitEnd();
             default -> throw new UnsupportedOperationException("[DLX EMIT ERROR] No DLX for: " + tac);
         }
@@ -137,7 +153,8 @@ public class DLXEmitter {
         // copy the return value (if any) into the return-value register: ADD R27, Rv, R0
         Value value = returnTac.value();
         if (value instanceof Literal lit) {
-            appendOpImmediate(Op.ADD, lit.type() instanceof types.FloatType, RETURN_VALUE_REG, 0, lit);
+            boolean isFloat = lit.type() instanceof types.FloatType;
+            appendOpImmediate(isFloat ? Op.FADD : Op.ADD, isFloat, RETURN_VALUE_REG, 0, lit);
         } else if (value != null) {
             append(DLXInstruction.binaryOp(Op.ADD, RETURN_VALUE_REG, reg(value), 0));
         }
@@ -150,6 +167,65 @@ public class DLXEmitter {
 
     private void emitEnd() {
         append(DLXInstruction.ret(0));
+    }
+
+    // dest = load address
+    private void emitLoad (Load loadTac) {
+        int dest = reg(loadTac.dest());
+        Value address = loadTac.operand();
+
+        if (address instanceof GlobalAddress g) {
+            append(DLXInstruction.binaryOp(Op.LDW, dest, GLOBALS_REG, globalOffset(g)));
+        } else if (address instanceof Variable) {
+            append(DLXInstruction.binaryOp(Op.LDW, dest, reg(address), 0));
+        } else {
+            // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
+            throw new UnsupportedOperationException("[DLX EMIT ERROR] Load from " + address);
+        }
+    }
+
+    // store value address
+    private void emitStore (Store storeTac) {
+        int value = reg(storeTac.value());
+        Value address = storeTac.address();
+
+        if (address instanceof GlobalAddress g) {
+            append(DLXInstruction.binaryOp(Op.STW, value, GLOBALS_REG, globalOffset(g)));
+        } else if (address instanceof Variable) {
+            append(DLXInstruction.binaryOp(Op.STW, value, reg(address), 0));
+        } else {
+            // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
+            throw new UnsupportedOperationException("[DLX EMIT ERROR] Store to " + address);
+        }
+    }
+
+    private int globalOffset (GlobalAddress g) {
+        Integer offset = globalOffsets.get(g.symbol());
+        if (offset == null) {
+            throw new IllegalStateException("[DLX EMIT ERROR] No offset for global " + g);
+        }
+        return offset;
+    }
+
+    // dest = operand
+    private void emitMove (Move moveTac) {
+        int dest = reg(moveTac.dest());
+        Value src = moveTac.operand();
+
+        // literal: ADDI / fADDI dest, R0, lit
+        if (src instanceof Literal lit) {
+            boolean isFloat = lit.type() instanceof types.FloatType;
+            appendOpImmediate(isFloat ? Op.FADD : Op.ADD, isFloat, dest, 0, lit);
+            return;
+        }
+
+        // silly move: same register, nothing to do
+        int source = reg(src);
+        if (source == dest) {
+            return;
+        }
+
+        append(DLXInstruction.move(dest, source));
     }
 
     // dest = src op literal (op is the register form; converted to the immediate form here)

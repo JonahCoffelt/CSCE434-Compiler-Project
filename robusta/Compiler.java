@@ -120,6 +120,36 @@ public class Compiler {
         return cfgs.asDotGraph();
     }
 
+    // DLX ======================================================================
+
+    private List<code_gen.instructions.DLXInstruction> dlxProgram;
+    private int[] dlxWords;
+
+    // out of SSA -> register allocation + emission -> machine words
+    public int[] genCode () {
+        for (ir.cfg.CFG cfg : cfgs) {
+            cfg.convertFromSSA();
+        }
+        dlxProgram = new code_gen.DLXEmitter(numDataRegisters).emit(cfgs);
+        dlxWords = dlxProgram.stream().mapToInt(code_gen.instructions.DLXInstruction::getByteCode).toArray();
+        return dlxWords;
+    }
+
+    // writes <basePath>.asm (readable) and <basePath>.o (big-endian 32-bit words); call after genCode
+    public void writeCode (String basePath) throws java.io.IOException {
+        try (java.io.PrintWriter asm = new java.io.PrintWriter(basePath + ".asm")) {
+            for (code_gen.instructions.DLXInstruction instr : dlxProgram) {
+                asm.println(instr);
+            }
+        }
+        try (java.io.DataOutputStream obj = new java.io.DataOutputStream(
+                new java.io.BufferedOutputStream(new java.io.FileOutputStream(basePath + ".o")))) {
+            for (int word : dlxWords) {
+                obj.writeInt(word);
+            }
+        }
+    }
+
     public int[] compile () {
         initSymbolTable();
         try {

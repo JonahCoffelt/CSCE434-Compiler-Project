@@ -58,6 +58,11 @@ public class DLXInstruction {
         return instr;
     }
 
+    // a = b  (ADD a, b, R0)
+    public static DLXInstruction move (int dest, int src) {
+        return binaryOp(Op.ADD, dest, src, 0);
+    }
+
     // RET reg (RET 0 ends the program)
     public static DLXInstruction ret (int reg) {
         return new DLXInstruction(Op.RET, 0, 0, reg);
