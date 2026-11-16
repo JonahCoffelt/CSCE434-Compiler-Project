@@ -1,10 +1,17 @@
 package ra;
 
+import ir.cfg.BasicBlock;
 import ir.cfg.CFG;
+import ir.tac.Load;
 import ir.tac.LocalAddress;
+import ir.tac.Move;
+import ir.tac.Return;
+import ir.tac.Store;
+import ir.tac.TAC;
 import ir.tac.Variable;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.Stack;
 import robusta.Symbol;
@@ -14,6 +21,9 @@ public class RA {
     private Allocations allocs = new Allocations();
     private RIG rig;
     private int nextSlot = 0;
+
+    private static final int RETURN_VALUE_COLOR = 26; // R27
+    private static final int RETURN_ADDRESS_COLOR = 30; // R31
 
     public void allocate(CFG cfg, int k) {
         Set<Variable> unspillable = new HashSet<>();
@@ -112,6 +122,48 @@ public class RA {
                 throw new IllegalStateException("register allocation failed with k = " + k);
             }
         }
+
+        insertCalleeConvention(cfg);
+    }
+
+    // assumes allocs have been completed
+    public void insertCalleeConvention(CFG cfg) {
+        if (cfg.isMain()) return;
+        BasicBlock entry = cfg.entry();
+        BasicBlock exit = cfg.exit();
+        if (exit == null) return;
+
+        // collect all registers
+        Set<Integer> usedRegisters = new HashSet<>(allocs.registers.values());
+        usedRegisters.add(RETURN_ADDRESS_COLOR); // JSR clobbers R31
+
+        // move the return value into R27
+        List<TAC> exitInstrs = exit.instructions();
+        Return ret = (Return) exitInstrs.get(exitInstrs.size() - 1);
+        if (ret.value() instanceof Variable rv) {
+            Variable r27 = pinned("_ret", rv.type(), RETURN_VALUE_COLOR);
+            exitInstrs.add(exitInstrs.size() - 1, new Move(cfg.forest().nextInstrId(), r27, rv));
+            ret.setValue(r27);
+        }
+
+        int at = 0;
+        for (int reg : usedRegisters) {
+            Variable v = pinned("_save_r" + (reg + 1), new types.IntType(), reg);
+            LocalAddress slot = new LocalAddress(new Symbol(Token.IDENT("_save_r" + (reg + 1), 0, 0), v.type()));
+
+            // save/load
+            entry.instructions().add(at++, new Store(cfg.forest().nextInstrId(), v, slot));
+
+            // restore right before return
+            exitInstrs.add(exitInstrs.size() - 1, new Load(cfg.forest().nextInstrId(), v, slot));
+        }
+    }
+
+    // force registers a variable to a location
+    private Variable pinned(String name, types.Type type, int color) {
+        Variable v = new Variable(new Symbol(Token.IDENT(name, 0, 0), type));
+        allocs.registers.put(v, color);
+        return v;
     }
 
     public Allocations allocs() {
