@@ -105,7 +105,8 @@ public class RA {
 
                 // coalesced variables never interfere so they can share one slot
                 Variable head = Collections.max(group);
-                Symbol slot = new Symbol(Token.IDENT("_spill_" + head, 0, 0), head.type());
+                // a slot holds one word even for array pointers
+                Symbol slot = new Symbol(Token.IDENT("_spill_" + head, 0, 0), new types.IntType());
                 int index = nextSlot++;
                 for (Variable v : group) {
                     allocs.spills.put(v, index);

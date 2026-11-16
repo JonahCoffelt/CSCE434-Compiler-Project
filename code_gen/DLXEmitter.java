@@ -12,11 +12,14 @@ import java.util.List;
 import ra.Allocations;
 import ra.RA;
 import robusta.Symbol;
+import types.ArrayType;
+import types.Type;
 
 public class DLXEmitter {
 
     private static final int RETURN_VALUE_REG = 27;
     private static final int GLOBALS_REG = 30;
+    private static final int FP_REG = 28; // TODO check this
     private static final int RETURN_ADDRESS_REG = 31; // set by JSR
 
     private final int numRegs;
@@ -32,6 +35,8 @@ public class DLXEmitter {
 
     // offset of each scalar global from R30 (globals live at negative offsets)
     private final HashMap<Symbol, Integer> globalOffsets = new HashMap<>();
+    private final HashMap<Symbol, Integer> localOffsets = new HashMap<>();
+    private int frameSize;
 
     public DLXEmitter (int numRegs) {
         this.numRegs = numRegs;
@@ -72,6 +77,7 @@ public class DLXEmitter {
         RA ra = new RA();
         ra.allocate(cfg, numRegs);
         allocs = ra.allocs();
+        layoutFrame(cfg);
 
         functionStarts.put(cfg.function(), program.size());
 
@@ -208,8 +214,10 @@ public class DLXEmitter {
             append(DLXInstruction.binaryOp(Op.LDW, dest, GLOBALS_REG, globalOffset(g)));
         } else if (address instanceof Variable) {
             append(DLXInstruction.binaryOp(Op.LDW, dest, reg(address), 0));
-        } else {
+        } else if (address instanceof LocalAddress l) {
             // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
+            append(DLXInstruction.binaryOp(Op.LDW, dest, FP_REG, localOffset(l)));
+        } else {
             throw new UnsupportedOperationException("[DLX EMIT ERROR] Load from " + address);
         }
     }
@@ -223,6 +231,9 @@ public class DLXEmitter {
             append(DLXInstruction.binaryOp(Op.STW, value, GLOBALS_REG, globalOffset(g)));
         } else if (address instanceof Variable) {
             append(DLXInstruction.binaryOp(Op.STW, value, reg(address), 0));
+        } else if (address instanceof LocalAddress l) {
+            // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
+            append(DLXInstruction.binaryOp(Op.STW, value, FP_REG, localOffset(l)));
         } else {
             // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
             throw new UnsupportedOperationException("[DLX EMIT ERROR] Store to " + address);
@@ -233,6 +244,14 @@ public class DLXEmitter {
         Integer offset = globalOffsets.get(g.symbol());
         if (offset == null) {
             throw new IllegalStateException("[DLX EMIT ERROR] No offset for global " + g);
+        }
+        return offset;
+    }
+
+    private int localOffset (LocalAddress l) {
+        Integer offset = localOffsets.get(l.symbol());
+        if (offset == null) {
+            throw new IllegalStateException("[DLX EMIT ERROR] No offset for local " + l);
         }
         return offset;
     }
@@ -352,5 +371,35 @@ public class DLXEmitter {
     private void append(DLXInstruction instr) {
         instr.setLineNumber(program.size());
         program.add(instr);
+    }
+
+    private void layoutFrame(CFG cfg) {
+        localOffsets.clear();
+        int offset = 0;
+        for (BasicBlock block : cfg.blocks()) {
+            for (TAC tac : block.instructions()) {
+                if (tac.isEliminated()) continue;
+                for (Value v : tac.uses()) {
+                    // local and not already used
+                    if (v instanceof LocalAddress l && !localOffsets.containsKey(l.symbol())) {
+                        offset -= slotSize(l.symbol().type());
+                        localOffsets.put(l.symbol(), offset);
+                    }
+                }
+            }
+        }
+        // grows down
+        frameSize = -offset;
+    }
+
+    private int slotSize(Type type) {
+        // scalars are 4 long
+        if (!(type instanceof ArrayType)) {
+            return 4;
+        }
+
+        ArrayType ary = (ArrayType) type;
+
+        return ary.size() * slotSize(ary.baseType());
     }
 }
