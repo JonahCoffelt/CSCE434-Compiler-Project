@@ -17,6 +17,7 @@ import ir.tac.Move;
 import ir.tac.Not;
 import ir.tac.Output;
 import ir.tac.Phi;
+import ir.tac.Push;
 import ir.tac.Store;
 import ir.tac.TAC;
 import ir.tac.Value;
@@ -513,13 +514,16 @@ public class CFG implements Iterable<BasicBlock> {
                         if (not.operand() instanceof Literal lit) not.setOperand(lowerLiteral(lit, it));
                     }
                     case Call call -> {
-                        int i = 0;
                         for (Value arg : call.args()) {
-                            if (arg instanceof Literal lit) call.args().set(i, lowerLiteral(lit, it));
-                            // arrays are passed as a pointer in a register
-                            if (isAddress(arg)) call.args().set(i, lowerAddress(arg, it));
-                            i++;
+                            Value pushed = arg;
+                            if (arg instanceof Literal lit) {
+                                pushed = lowerLiteral(lit, it);
+                            } else if (isAddress(arg)) {
+                                pushed = lowerAddress(arg, it);
+                            }
+                            it.add(new Push(forest.nextInstrId(), pushed));
                         }
+                        call.clearArgs();
                     }
                     case Arrcpy arr -> {
                         // ARRCPY reads its count from a register

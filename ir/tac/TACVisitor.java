@@ -37,6 +37,7 @@ public interface TACVisitor {
     public void visit (WriteB w);
     public void visit (WriteF w);
     public void visit (WriteNL w);
+    public void visit (Push p);
     public void visit (Bra b);
     public void visit (Branch b);
     public void visit (End e);

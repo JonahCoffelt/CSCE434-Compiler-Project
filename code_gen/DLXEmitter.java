@@ -158,6 +158,7 @@ public class DLXEmitter {
             case Load l    -> emitLoad(l);
             case Lea l -> emitLea(l);
             case Store s   -> emitStore(s);
+            case Push p    -> append(DLXInstruction.push(reg(p.value()), SP_REG, -4));
             case Arrcpy a  -> append(DLXInstruction.binaryOp(Op.ARRCPY, reg(a.destArray()), reg(a.srcArray()), reg(a.count())));
             case End e     -> emitEnd();
 
@@ -209,19 +210,12 @@ public class DLXEmitter {
     }
 
     private void emitCall(Call callTac) {
-        // push args
-        int n = 0;
-        for (Value arg : callTac.args()) {
-            if (!(arg instanceof Variable)) {
-                throw new UnsupportedOperationException("[DLX EMIT ERROR] Cannot push arg " + arg);
-            }
-            append(DLXInstruction.push(reg(arg), SP_REG, -4));
-            n++;
-        }
+        // args are pushed by TAC beforehand
 
         append(DLXInstruction.call(callTac.function()));
 
         // pop args
+        int n = callTac.argCount();
         if (n > 0) {
             append(DLXInstruction.binaryOp(Op.ADDI, SP_REG, SP_REG, 4 * n));
         }

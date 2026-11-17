@@ -25,4 +25,13 @@ public class ValueList implements Visitable, Iterable<Value> {
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }
+
+    // list helpers
+    public int size() {
+        return values.size();
+    }
+
+    public void clear() {
+        values.clear();
+    }
 }

@@ -12,6 +12,7 @@ public class Call extends TAC {
     private final Symbol function;
     private final ValueList args;
     private Variable dest;
+    private int numArgs = -1;
 
     public Call (int id, Variable dest, Symbol function, ValueList args) {
         super(id);
@@ -75,5 +76,15 @@ public class Call extends TAC {
     @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
+    }
+
+    // helpers for moving args into separate push TAC
+    public void clearArgs() {
+        numArgs = args.size();
+        args.clear(); 
+    }
+
+    public int argCount() {
+        return numArgs >= 0 ? numArgs : args.size();
     }
 }
