@@ -174,6 +174,14 @@ public class IRGenerator implements NodeVisitor {
         }
     }
 
+    private void loadParams () {
+        List<Symbol> params = currentCFG.params();
+        for (int i = 0; i < params.size(); i++) {
+            Symbol p = params.get(i);
+            emit(new Load(nextId(), new Variable(p), new ParamAddress(p, i)));
+        }
+    }
+
     // literal ====================================================================
 
     @Override
@@ -605,6 +613,7 @@ public class IRGenerator implements NodeVisitor {
     public void visit (FunctionDeclaration node) {
         currentCFG = forest.newFunction(node.symbol(), node.params());
         currentBlock = currentCFG.entry();
+        loadParams();
         loadGlobals();
 
         // create exit block

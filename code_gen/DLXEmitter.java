@@ -16,10 +16,10 @@ import types.ArrayType;
 import types.Type;
 
 public class DLXEmitter {
-
     private static final int RETURN_VALUE_REG = 27;
     private static final int GLOBALS_REG = 30;
-    private static final int FP_REG = 28; // TODO check this
+    private static final int FP_REG = 28;
+    private static final int SP_REG = 29;
     private static final int RETURN_ADDRESS_REG = 31; // set by JSR
 
     private final int numRegs;
@@ -33,8 +33,10 @@ public class DLXEmitter {
     // register allocation of the function being emitted
     private Allocations allocs;
 
-    // offset of each scalar global from R30 (globals live at negative offsets)
+    // offset of each global from R30 (globals live at negative offsets)
+    private CFG currentCFG;
     private final HashMap<Symbol, Integer> globalOffsets = new HashMap<>();
+    private int globalsSize = 0;
     private final HashMap<Symbol, Integer> localOffsets = new HashMap<>();
     private int frameSize;
 
@@ -44,13 +46,12 @@ public class DLXEmitter {
 
     // expects the IR to already be out of SSA
     public List<DLXInstruction> emit (CFGForest forest) {
-        // TODO: global arrays
         int offset = 0;
         for (Symbol global : forest.globals()) {
-            if (!(global.type() instanceof types.ArrayType)) {
-                offset -= 4;
-                globalOffsets.put(global, offset);
-            }
+            int size = slotSize(global.type());
+            offset -= size;
+            globalsSize += size;
+            globalOffsets.put(global, offset);
         }
 
         // main first: execution starts at address 0
@@ -72,7 +73,22 @@ public class DLXEmitter {
         return program;
     }
 
+    /* stack - top
+     * R30 ----------------- main
+     * globals
+     * main spills
+     * ----------------- caller push
+     * args
+     * FP ----------------- caller prologue
+     * caller fp
+     * saved R31
+     * spills and local arrays
+     * SP -----------------
+     */
+
     private void emitFunction (CFG cfg) {
+        currentCFG = cfg;
+
         // allocate registers (may insert spill loads/stores into the CFG)
         RA ra = new RA();
         ra.allocate(cfg, numRegs);
@@ -80,6 +96,16 @@ public class DLXEmitter {
         layoutFrame(cfg);
 
         functionStarts.put(cfg.function(), program.size());
+
+        // prologue
+        if (cfg.isMain()) {
+            append(DLXInstruction.binaryOp(Op.SUBI, FP_REG, GLOBALS_REG, globalsSize)); // FP sits below the globals
+            append(DLXInstruction.binaryOp(Op.SUBI, SP_REG, FP_REG, frameSize));
+        } else {
+            append(DLXInstruction.push(FP_REG, SP_REG, -4)); // save caller FP
+            append(DLXInstruction.binaryOp(Op.ADD, FP_REG, SP_REG, 0)); // point FP back
+            append(DLXInstruction.binaryOp(Op.SUBI, SP_REG, SP_REG, frameSize));
+        }
 
         // blocks are emitted in this order
         List<BasicBlock> order = cfg.blocks();
@@ -125,6 +151,7 @@ public class DLXEmitter {
             case WriteB w  -> emitWriteOp(w, Op.WRB);
             case WriteNL w -> append(DLXInstruction.writeNL());
 
+            case Call c    -> emitCall(c);
             case Return r  -> emitReturn(r);
             case Move m    -> emitMove(m);
             case Not n     -> emitNot(n);
@@ -179,6 +206,31 @@ public class DLXEmitter {
         append(DLXInstruction.write(op, source));
     }
 
+    private void emitCall(Call callTac) {
+        // push args
+        int n = 0;
+        for (Value arg : callTac.args()) {
+            if (!(arg instanceof Variable)) {
+                throw new UnsupportedOperationException("[DLX EMIT ERROR] Cannot push arg " + arg);
+            }
+            append(DLXInstruction.push(reg(arg), SP_REG, -4));
+            n++;
+        }
+
+        append(DLXInstruction.call(callTac.function()));
+
+        // pop args
+        if (n > 0) {
+            append(DLXInstruction.binaryOp(Op.ADDI, SP_REG, SP_REG, 4 * n));
+        }
+
+        // a dead result may have no register
+        Variable dest = callTac.dest();
+        if (dest != null && allocs.registers.containsKey(dest)) {
+            append(DLXInstruction.move(reg(dest), RETURN_VALUE_REG));
+        }
+    }
+
     private void emitReturn(Return returnTac) {
         // copy the return value (if any) into the return-value register: ADD R27, Rv, R0
         Value value = returnTac.value();
@@ -189,7 +241,9 @@ public class DLXEmitter {
             append(DLXInstruction.binaryOp(Op.ADD, RETURN_VALUE_REG, reg(value), 0));
         }
 
-        // TODO: epilogue (restore FP/SP/R31) goes here once the calling convention exists
+        // epilogue
+        append(DLXInstruction.binaryOp(Op.ADD, SP_REG, FP_REG, 0)); // remove locals
+        append(DLXInstruction.pop(FP_REG, SP_REG, 4)); // restore FP to last call
 
         // jump back to the caller (return address is in R31)
         append(DLXInstruction.ret(RETURN_ADDRESS_REG));
@@ -215,8 +269,10 @@ public class DLXEmitter {
         } else if (address instanceof Variable) {
             append(DLXInstruction.binaryOp(Op.LDW, dest, reg(address), 0));
         } else if (address instanceof LocalAddress l) {
-            // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
             append(DLXInstruction.binaryOp(Op.LDW, dest, FP_REG, localOffset(l)));
+        } else if (address instanceof ParamAddress p) {
+            int n = currentCFG.params().size();
+            append(DLXInstruction.binaryOp(Op.LDW, dest, FP_REG, 4 * (n - p.index())));
         } else {
             throw new UnsupportedOperationException("[DLX EMIT ERROR] Load from " + address);
         }
@@ -232,10 +288,8 @@ public class DLXEmitter {
         } else if (address instanceof Variable) {
             append(DLXInstruction.binaryOp(Op.STW, value, reg(address), 0));
         } else if (address instanceof LocalAddress l) {
-            // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
             append(DLXInstruction.binaryOp(Op.STW, value, FP_REG, localOffset(l)));
         } else {
-            // TODO: LocalAddress (spill slots, local arrays) once the frame layout exists
             throw new UnsupportedOperationException("[DLX EMIT ERROR] Store to " + address);
         }
     }
@@ -403,3 +457,7 @@ public class DLXEmitter {
         return ary.size() * slotSize(ary.baseType());
     }
 }
+
+// notes
+// adda does not grab right address for arrays
+// CP might fold array access into a literal? 

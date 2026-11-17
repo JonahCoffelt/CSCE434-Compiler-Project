@@ -83,6 +83,16 @@ public class DLXInstruction {
         return new DLXInstruction(Op.WRL, 0, 0, 0);
     }
 
+    // PSH: sp += offset then M[sp] = reg
+    public static DLXInstruction push (int reg, int sp, int offset) {
+        return new DLXInstruction(Op.PSH, reg, sp, offset);
+    }
+
+    // POP: reg = M[sp] then sp += offset
+    public static DLXInstruction pop (int reg, int sp, int offset) {
+        return new DLXInstruction(Op.POP, reg, sp, offset);
+    }
+
     // CHK / CHKI: halt if reg < 0 or reg >= c
     public static DLXInstruction check (Op op, int reg, int c) {
         return new DLXInstruction(op, reg, 0, c);
