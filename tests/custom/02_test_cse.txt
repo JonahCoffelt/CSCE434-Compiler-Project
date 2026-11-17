@@ -1,0 +1,12 @@
+main
+int a, b, x, y;
+{
+    a = call readInt();
+    b = call readInt();
+
+    x = a * b;
+    y = a * b;
+
+    call printInt(x + y);
+    call println();
+}.

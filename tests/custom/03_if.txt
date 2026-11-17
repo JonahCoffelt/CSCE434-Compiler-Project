@@ -1,0 +1,10 @@
+main
+
+int x;
+{
+    if (1 > 2) then
+        call printInt(1);
+    else
+        call printInt(2);
+    fi;
+}.
