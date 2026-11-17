@@ -259,7 +259,7 @@ public class IROptimizer {
     }
 
     // Fold rules with at least one variable
-    private Value foldAlgebreic(TAC tac) {
+    private Value foldAlgebraic(TAC tac) {
         List<Value> ops = tac.uses();
         if (ops.size() != 2) return null;
         Value l = ops.get(0);
