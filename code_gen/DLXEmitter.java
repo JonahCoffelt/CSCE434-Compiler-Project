@@ -156,7 +156,9 @@ public class DLXEmitter {
             case Move m    -> emitMove(m);
             case Not n     -> emitNot(n);
             case Load l    -> emitLoad(l);
+            case Lea l -> emitLea(l);
             case Store s   -> emitStore(s);
+            case Arrcpy a  -> append(DLXInstruction.binaryOp(Op.ARRCPY, reg(a.destArray()), reg(a.srcArray()), reg(a.count())));
             case End e     -> emitEnd();
 
             case Branch b -> append(DLXInstruction.branch(conditionToOp(b.cond()), reg(b.value()), b.target()));
@@ -275,6 +277,16 @@ public class DLXEmitter {
             append(DLXInstruction.binaryOp(Op.LDW, dest, FP_REG, 4 * (n - p.index())));
         } else {
             throw new UnsupportedOperationException("[DLX EMIT ERROR] Load from " + address);
+        }
+    }
+
+    private void emitLea (Lea leaTac) {
+        int dest = reg(leaTac.dest());
+        Value address = leaTac.operand();
+        switch (address) {
+            case LocalAddress l -> append(DLXInstruction.binaryOp(Op.ADDI, dest, FP_REG, localOffset(l)));
+            case GlobalAddress g -> append(DLXInstruction.binaryOp(Op.ADDI, dest, GLOBALS_REG, globalOffset(g)));
+            default -> throw new UnsupportedOperationException("[DLX EMIT ERROR] Lea of " + address);
         }
     }
 
@@ -458,6 +470,4 @@ public class DLXEmitter {
     }
 }
 
-// notes
-// adda does not grab right address for arrays
-// CP might fold array access into a literal? 
+// calls with more registers than args fail

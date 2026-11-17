@@ -1,13 +1,18 @@
 package ir.cfg;
 
+import ir.tac.Adda;
+import ir.tac.Arrcpy;
 import ir.tac.Assign;
 import ir.tac.BinaryOp;
 import ir.tac.Bra;
 import ir.tac.Branch;
 import ir.tac.Call;
+import ir.tac.GlobalAddress;
 import ir.tac.Jump;
+import ir.tac.Lea;
 import ir.tac.Literal;
 import ir.tac.Load;
+import ir.tac.LocalAddress;
 import ir.tac.Move;
 import ir.tac.Not;
 import ir.tac.Output;
@@ -409,6 +414,11 @@ public class CFG implements Iterable<BasicBlock> {
                                 && (!op.isCommutative() || op.right() instanceof Literal)) {
                             op.setLeft(lowerLiteral(lit, it));
                         }
+
+                        // array base needs a register
+                        if (op instanceof Adda && isAddress(op.left())) {
+                            op.setLeft(lowerAddress(op.left(), it));
+                        }
                     }
                     case Output out -> {
                         if (out.value() instanceof Literal lit) out.setValue(lowerLiteral(lit, it));
@@ -426,8 +436,14 @@ public class CFG implements Iterable<BasicBlock> {
                         int i = 0;
                         for (Value arg : call.args()) {
                             if (arg instanceof Literal lit) call.args().set(i, lowerLiteral(lit, it));
+                            // arrays are passed as a pointer in a register
+                            if (isAddress(arg)) call.args().set(i, lowerAddress(arg, it));
                             i++;
                         }
+                    }
+                    case Arrcpy arr -> {
+                        // ARRCPY reads its count from a register
+                        if (arr.count() instanceof Literal lit) arr.setCount(lowerLiteral(lit, it));
                     }
                     default -> {}
                 }
@@ -442,6 +458,16 @@ public class CFG implements Iterable<BasicBlock> {
     private Variable lowerLiteral (Literal lit, ListIterator<TAC> it) {
         Variable temp = forest.newTemp(lit.type());
         it.add(new Move(forest.nextInstrId(), temp, lit));
+        return temp;
+    }
+
+    private static boolean isAddress (Value v) {
+        return v instanceof LocalAddress || v instanceof GlobalAddress;
+    }
+
+    private Variable lowerAddress (Value addr, ListIterator<TAC> it) {
+        Variable temp = forest.newTemp(addr.type());
+        it.add(new Lea(forest.nextInstrId(), temp, addr));
         return temp;
     }
 

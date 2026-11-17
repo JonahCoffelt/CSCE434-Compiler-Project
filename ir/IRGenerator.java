@@ -146,6 +146,15 @@ public class IRGenerator implements NodeVisitor {
         return intLiteral(1);
     }
 
+    // DLX ARRCPY starts pointers at the last element
+    private void emitArrcpy (Value dest, Value src, Value count, Value lastOffset) {
+        Variable destLast = newTemp(new types.IntType());
+        emit(new Adda(nextId(), destLast, dest, lastOffset));
+        Variable srcLast = newTemp(new types.IntType());
+        emit(new Adda(nextId(), srcLast, src, lastOffset));
+        emit(new Arrcpy(nextId(), destLast, srcLast, count));
+    }
+
     // the user-defined overload of name that takes argTypes, or null
     private Symbol resolveFunction (String name, types.TypeList argTypes) {
         for (Symbol sym : functions.getOrDefault(name, List.of())) {
@@ -378,7 +387,8 @@ public class IRGenerator implements NodeVisitor {
         if (type instanceof types.ArrayType array) {
             // an array parameter has no size, so use the other side's
             Type sized = array.size() != null ? array : rhs.type();
-            emit(new Arrcpy(nextId(), dest, rhs, intLiteral(sizeOf(sized) / 4)));
+            int words = sizeOf(sized) / 4;
+            emitArrcpy(dest, rhs, intLiteral(words), intLiteral(4 * (words - 1)));
             return;
         }
 
@@ -473,7 +483,14 @@ public class IRGenerator implements NodeVisitor {
             case "printFloat" -> emit(new WriteF(nextId(), argValues.get(0)));
             case "printBool"  -> emit(new WriteB(nextId(), argValues.get(0)));
             case "println"    -> emit(new WriteNL(nextId()));
-            case "arrcpy"     -> emit(new Arrcpy(nextId(), argValues.get(0), argValues.get(1), argValues.get(2)));
+            case "arrcpy"     -> {
+                Value count = argValues.get(2);
+                Variable bytes = newTemp(new types.IntType());
+                emit(new Mul(nextId(), bytes, count, intLiteral(4)));
+                Variable lastOffset = newTemp(new types.IntType());
+                emit(new Sub(nextId(), lastOffset, bytes, intLiteral(4)));
+                emitArrcpy(argValues.get(0), argValues.get(1), count, lastOffset);
+            }
             default -> throw new IllegalStateException("no function " + name + "(" + argTypes + ")");
         }
     }
