@@ -3,6 +3,8 @@ import ir.tac.Add;
 import ir.tac.And;
 import ir.tac.Assign;
 import ir.tac.BinaryOp;
+import ir.tac.Bra;
+import ir.tac.Branch;
 import ir.tac.Call;
 import ir.tac.Cmp;
 import ir.tac.Div;
@@ -56,7 +58,6 @@ public class IROptimizer {
             case "cse":
                 return applyCommonSubexpressionElimination();
             default:
-                // unimplemented passes are skipped
                 return false;
         }
     }
@@ -80,7 +81,7 @@ public class IROptimizer {
                         if (!(def instanceof Move m) || !(m.operand() instanceof Literal)) return v;
 
                         if (constant == null) constant = m.operand();
-                        else if (!constant.equals(m.operand())) return v;   // defs disagree
+                        else if (!constant.equals(m.operand())) return v;
                     }
                     if (constant == null) {
                         return v;
@@ -133,8 +134,7 @@ public class IROptimizer {
             for (TAC tac : block.instructions()) {
                 if (tac.isEliminated()) continue;
 
-                // never kill calls: the callee may have side effects (I/O, globals, stores)
-                // even when the returned value is unused
+                // never kill calls
                 if (tac instanceof Call) continue;
 
                 if (!(tac instanceof Assign a)) continue;
@@ -154,12 +154,22 @@ public class IROptimizer {
 
     public boolean applyConstantFolding() {
         boolean changed = false;
+        boolean branchFolded = false;
+        boolean hadExit = cfg.exit() != null;
 
         for (BasicBlock block : cfg.blocks()) {
             List<TAC> instrs = block.instructions();
             for (int i = 0; i < instrs.size(); i++) {
                 TAC tac = instrs.get(i);
                 if (tac.isEliminated()) continue;
+
+                // branch on a constant, remove dead branch
+                if (tac instanceof Branch branch && branch.value() instanceof Literal lit) {
+                    foldBranch(block, i, branch, lit);
+                    branchFolded = true;
+                    changed = true;
+                    continue;
+                }
 
                 // skip instructions that cannot be constant folded
                 if (!foldable(tac)) continue;
@@ -184,7 +194,38 @@ public class IROptimizer {
                 }
             }
         }
+
+        // drop the code that can no longer run
+        if (branchFolded) {
+            cfg.pruneUnreachable();
+            // removed branches leave straight chains of blocks behind: merge them
+            cfg.joinBlocks();
+            cfg.computeDominators();
+            cfg.computeDominanceFrontier();
+            if (hadExit && cfg.exit() == null) {
+                System.out.println("Warning: infinite loop in " + cfg.name() + ".");
+            }
+        }
         return changed;
+    }
+
+    private void foldBranch(BasicBlock block, int i, Branch branch, Literal lit) {
+        int value = switch (lit.toString()) {
+            case "true" -> 1;
+            case "false" -> 0;
+            default -> Integer.parseInt(lit.toString());
+        };
+
+        if (branch.cond().test(value)) {
+            BasicBlock fall = block.fallThrough();
+            block.instructions().set(i, new Bra(branch.id(), branch.target()));
+            if (fall != null) {
+                cfg.removeEdge(block, fall);
+            }
+        } else {
+            branch.eliminate();
+            cfg.removeEdge(block, branch.target());
+        }
     }
 
     // Folds tac with two literal operands

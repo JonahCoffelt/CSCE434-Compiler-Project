@@ -101,7 +101,7 @@ public class CFG implements Iterable<BasicBlock> {
             throw new IllegalArgumentException("cannot remove the entry block");
         }
         for (BasicBlock succ : new ArrayList<>(block.successors())) {
-            block.removeSuccessor(succ);
+            removeEdge(block, succ);
         }
         for (BasicBlock pred : new ArrayList<>(block.predecessors())) {
             pred.removeSuccessor(block);
@@ -110,6 +110,25 @@ public class CFG implements Iterable<BasicBlock> {
         if (exit == block) {
             exit = null;
         }
+    }
+
+    // removes the edge pred -> succ and drops pred's argument from succ's phis
+    // (phi arg j belongs to predecessor j, so this must happen before the edge goes)
+    // a phi left with one argument is just a copy, so it becomes a move
+    public void removeEdge (BasicBlock pred, BasicBlock succ) {
+        int j = succ.predecessors().indexOf(pred);
+        if (j < 0) {
+            return;
+        }
+        List<TAC> instrs = succ.instructions();
+        for (int i = 0; i < instrs.size(); i++) {
+            if (!(instrs.get(i) instanceof Phi phi)) continue;
+            phi.args().remove(j);
+            if (!phi.isEliminated() && phi.args().size() == 1) {
+                instrs.set(i, new Move(phi.id(), phi.dest(), phi.arg(0)));
+            }
+        }
+        pred.removeSuccessor(succ);
     }
 
     public void resetVisited () {
@@ -131,7 +150,7 @@ public class CFG implements Iterable<BasicBlock> {
         return printer.result();
     }
 
-    // drop blocks not reachable from entry (dummy blocks after return, etc.)
+    // drop blocks not reachable from entry
     public void pruneUnreachable () {
         HashSet<BasicBlock> reach = new HashSet<>();
         ArrayDeque<BasicBlock> work = new ArrayDeque<>();
@@ -147,6 +166,67 @@ public class CFG implements Iterable<BasicBlock> {
             if (!reach.contains(block)) {
                 removeBlock(block);
             }
+        }
+    }
+
+    public void joinBlocks() {
+        // repeat so chains (A -> B -> C) fully collapse
+        boolean joined = false;
+        boolean merged = true;
+        while (merged) {
+            merged = false;
+
+            // loop over a copy: merged successors are removed from blocks
+            for (BasicBlock block : new ArrayList<>(blocks)) {
+                // Skip blocks already merged away
+                if (!blocks.contains(block)) continue;
+
+                // Only compress if we have one successor and their only entrance is through us
+                if (block.successors().size() != 1) continue;
+
+                // Only compress if their only entrance is through us
+                BasicBlock successor = block.successors().get(0);
+                if (block.successors().get(0).predecessors().size() != 1) continue;
+
+                // Never merge a block into itself (self loop) or swallow the entry
+                if (successor == block || successor == entry) continue;
+
+                // A jump to the successor is no longer needed
+                if (block.lastInstruction() instanceof Bra bra) {
+                    bra.eliminate();
+                }
+
+                // One predecessor: their phis are plain copies
+                List<TAC> succInstrs = successor.instructions();
+                for (int i = 0; i < succInstrs.size(); i++) {
+                    if (succInstrs.get(i) instanceof Phi phi && !phi.isEliminated()) {
+                        succInstrs.set(i, new Move(phi.id(), phi.dest(), phi.arg(0)));
+                    }
+                }
+
+                // Take all their instructions
+                block.instructions().addAll(successor.instructions());
+
+                // Take all their successors (in place, so phi arg positions stay correct)
+                block.removeSuccessor(successor);
+                for (BasicBlock next : new ArrayList<>(successor.successors())) {
+                    next.replacePredecessor(successor, block);
+                }
+
+                // Remove from cfg
+                blocks.remove(successor);
+                if (exit == successor) {
+                    exit = block;
+                }
+                merged = true;
+                joined = true;
+            }
+        }
+
+        // block structure changed: refresh dominators (CSE uses them)
+        if (joined) {
+            computeDominators();
+            computeDominanceFrontier();
         }
     }
 
