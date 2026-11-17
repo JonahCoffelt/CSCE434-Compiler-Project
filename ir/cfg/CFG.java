@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.Set;
 import robusta.Symbol;
+import robusta.Token;
 
 // Control flow graph for one function
 public class CFG implements Iterable<BasicBlock> {
@@ -526,8 +527,13 @@ public class CFG implements Iterable<BasicBlock> {
                         call.clearArgs();
                     }
                     case Arrcpy arr -> {
-                        // ARRCPY reads its count from a register
-                        if (arr.count() instanceof Literal lit) arr.setCount(lowerLiteral(lit, it));
+                        // store size into R27 so we can still color with k=2 registers
+                        if (arr.count() instanceof Variable count) {
+                            Symbol slotSym = new Symbol(Token.IDENT("_arrcpy_count_" + arr.id(), 0, 0), new types.IntType());
+                            LocalAddress slot = new LocalAddress(slotSym);
+                            it.add(new Store(forest.nextInstrId(), count, slot));
+                            arr.setCount(slot);
+                        }
                     }
                     default -> {}
                 }

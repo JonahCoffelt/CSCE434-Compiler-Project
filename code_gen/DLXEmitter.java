@@ -159,7 +159,7 @@ public class DLXEmitter {
             case Lea l -> emitLea(l);
             case Store s   -> emitStore(s);
             case Push p    -> append(DLXInstruction.push(reg(p.value()), SP_REG, -4));
-            case Arrcpy a  -> append(DLXInstruction.binaryOp(Op.ARRCPY, reg(a.destArray()), reg(a.srcArray()), reg(a.count())));
+            case Arrcpy a  -> emitArrcpy(a);
             case End e     -> emitEnd();
 
             case Branch b -> append(DLXInstruction.branch(conditionToOp(b.cond()), reg(b.value()), b.target()));
@@ -345,6 +345,19 @@ public class DLXEmitter {
         } else {
             append(DLXInstruction.binaryOp(op, dest, src, intValue(lit)));
         }
+    }
+
+    // steal R27 for size so we can still color with 2 registers
+    private void emitArrcpy (Arrcpy arrcpyTac) {
+        Value count = arrcpyTac.count();
+        if (count instanceof Literal lit) {
+            append(DLXInstruction.binaryOp(Op.ADDI, RETURN_VALUE_REG, 0, intValue(lit)));
+        } else if (count instanceof LocalAddress l) {
+            append(DLXInstruction.binaryOp(Op.LDW, RETURN_VALUE_REG, FP_REG, localOffset(l)));
+        } else {
+            throw new IllegalStateException("[DLX EMIT ERROR] Arrcpy count was not lowered: " + count);
+        }
+        append(DLXInstruction.binaryOp(Op.ARRCPY, reg(arrcpyTac.destArray()), reg(arrcpyTac.srcArray()), RETURN_VALUE_REG));
     }
 
     // int / bool literal as an int (true = 1, false = 0)
