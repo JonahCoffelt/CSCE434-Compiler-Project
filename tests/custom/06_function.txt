@@ -1,0 +1,11 @@
+main
+int x;
+
+function foo (int n) : int {
+    return n + 1;
+};
+
+{
+    x = call foo(1);    
+    call printInt(x);
+}.

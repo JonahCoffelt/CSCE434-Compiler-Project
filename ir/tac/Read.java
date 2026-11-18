@@ -8,6 +8,11 @@ public class Read extends Assign {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Read(id, dest);
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

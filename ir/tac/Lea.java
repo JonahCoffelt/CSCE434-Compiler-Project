@@ -8,6 +8,11 @@ public class Lea extends UnaryOp {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Lea(id, dest, operand());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

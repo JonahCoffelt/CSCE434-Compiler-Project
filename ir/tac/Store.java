@@ -48,6 +48,11 @@ public class Store extends TAC {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Store(id, value(), address());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

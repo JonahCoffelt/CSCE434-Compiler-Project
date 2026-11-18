@@ -8,6 +8,11 @@ public class Load extends UnaryOp {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Load(id, dest, operand());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

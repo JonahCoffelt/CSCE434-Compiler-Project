@@ -108,6 +108,10 @@ public class Compiler {
             changed = false;
             for (String opt : passes) {
                 // works on the whole program, not one function
+                if (opt.equals("inl")) {
+                    changed |= cfgs.applyFunctionInlining();
+                    continue;
+                }
                 if (opt.equals("ofe")) {
                     changed |= new ir.cfg.OrphanFunctionElimination().apply(cfgs);
                     continue;

@@ -74,6 +74,15 @@ public class Call extends TAC {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        ValueList copiedArgs = new ValueList();
+        for (Value v : args) {
+            copiedArgs.add(v);
+        }
+        return new Call(id, dest, function, copiedArgs);
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

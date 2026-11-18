@@ -18,6 +18,11 @@ public class Mul extends BinaryOp {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Mul(id, dest, left(), right());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

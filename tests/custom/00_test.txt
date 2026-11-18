@@ -1,0 +1,5 @@
+main
+
+{
+    call printInt(2);
+}.

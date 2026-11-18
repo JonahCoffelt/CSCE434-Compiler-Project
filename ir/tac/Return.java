@@ -39,6 +39,11 @@ public class Return extends TAC {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Return(id, value);
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

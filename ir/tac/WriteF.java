@@ -13,6 +13,11 @@ public class WriteF extends Output {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new WriteF(id, value());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

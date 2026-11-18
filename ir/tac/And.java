@@ -13,6 +13,11 @@ public class And extends BinaryOp {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new And(id, dest, left(), right());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

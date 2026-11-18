@@ -13,6 +13,11 @@ public class ReadF extends Assign {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new ReadF(id, dest);
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

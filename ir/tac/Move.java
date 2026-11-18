@@ -13,6 +13,11 @@ public class Move extends UnaryOp {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Move(id, dest, operand());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

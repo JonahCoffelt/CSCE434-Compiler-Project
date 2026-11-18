@@ -17,6 +17,11 @@ public class Bra extends Jump {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Bra(id, target());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

@@ -59,6 +59,11 @@ public class Phi extends Assign {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Phi(id, dest, new java.util.ArrayList<>(args));
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

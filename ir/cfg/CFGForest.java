@@ -1,5 +1,13 @@
 package ir.cfg;
 
+import ir.tac.Call;
+import ir.tac.Jump;
+import ir.tac.Load;
+import ir.tac.Move;
+import ir.tac.ParamAddress;
+import ir.tac.Return;
+import ir.tac.TAC;
+import ir.tac.Value;
 import ir.tac.Variable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -116,5 +124,99 @@ public class CFGForest implements Iterable<CFG> {
             sb.append("}\n");
         }
         return sb.append("}").toString();
+    }
+
+    public boolean applyFunctionInlining() {
+        boolean changed = false;
+        boolean inlined = true;
+
+        // Repeat until nothing is inlined (inlining can turn a caller into a leaf)
+        while (inlined) {
+        inlined = false;
+
+        // Loop through all tacs and find calls
+        for (CFG cfg : cfgs) {
+            for (BasicBlock block : cfg.blocks()) {
+
+                for (int i = 0; i < block.instructions().size(); i++) {
+                    // Get the tac
+                    TAC tac = block.instructions().get(i);
+
+                    // Skip non-calls
+                    if (!(tac instanceof Call c)) continue;
+
+                    // Get the called CFG
+                    CFG callee_cfg = cfgFor(c.function());
+
+                    // Skip unknown functions and recursion
+                    if (callee_cfg == null || callee_cfg == cfg) continue;
+
+                    // Merge straight-line blocks so simple functions become one block
+                    callee_cfg.joinBlocks();
+
+                    // Skip if the function have multiple blocks
+                    if (callee_cfg.blocks().size() != 1) continue;
+
+                    // Skip functions that call other functions (avoids inlining mutual recursion forever)
+                    boolean calls = false;
+                    for (TAC instruction : callee_cfg.entry().instructions()) {
+                        if (instruction instanceof Call && !instruction.isEliminated()) calls = true;
+                    }
+                    if (calls) continue;
+
+                    // Copy the lines
+                    List<TAC> functionInstructions = new ArrayList<>();
+
+                    // Callee variables -> values used in the inlined code
+                    Map<Variable, Value> rename = new HashMap<>();
+                    List<Value> args = new ArrayList<>();
+                    for (Value arg : c.args()) args.add(arg);
+
+                    // Modify the lines
+                    for (TAC instruction : callee_cfg.entry().instructions()) {
+                        // Skip eliminated
+                        if (instruction.isEliminated()) continue;
+
+                        // Returns
+                        if (instruction instanceof Return r) {
+                            if (c.dest() != null && r.value() != null) {
+                                functionInstructions.add(new Move(nextInstrId(), c.dest(), rename.getOrDefault(r.value(), r.value())));
+                            }
+                            continue;
+                        }
+
+                        // Loads (params become the call's args)
+                        if (instruction instanceof Load l && l.operand() instanceof ParamAddress pa) {
+                            rename.put(l.dest(), args.get(pa.index()));
+                            continue;
+                        }
+
+                        // Jumps
+                        if (instruction instanceof Jump) continue;
+
+                        // Everything else gets a copy with a fresh dest
+                        Variable newDest = null;
+                        if (instruction.dest() != null) {
+                            newDest = newTemp(instruction.dest().type());
+                            rename.put(instruction.dest(), newDest);
+                        }
+                        TAC newInstruction = instruction.copy(nextInstrId(), newDest);
+                        newInstruction.replaceUses(v -> rename.getOrDefault(v, v));
+                        functionInstructions.add(newInstruction);
+                    }
+
+                    // Replace the call with the function body
+                    block.instructions().remove(i);
+                    block.instructions().addAll(i, functionInstructions);
+
+                    // Skip past the inlined instructions
+                    i += functionInstructions.size() - 1;
+                    changed = true;
+                    inlined = true;
+                }
+            }
+        }
+        }
+        return changed;
     }
 }

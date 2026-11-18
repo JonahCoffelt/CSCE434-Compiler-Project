@@ -49,6 +49,11 @@ public class Arrcpy extends TAC {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Arrcpy(id, this.dest, src, count);
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }

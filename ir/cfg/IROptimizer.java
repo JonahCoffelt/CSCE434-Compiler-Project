@@ -1,6 +1,7 @@
 package ir.cfg;
 import ir.tac.Add;
 import ir.tac.And;
+import ir.tac.Arrcpy;
 import ir.tac.Assign;
 import ir.tac.BinaryOp;
 import ir.tac.Bra;
@@ -20,6 +21,7 @@ import ir.tac.Pow;
 import ir.tac.Read;
 import ir.tac.ReadB;
 import ir.tac.ReadF;
+import ir.tac.Store;
 import ir.tac.Sub;
 import ir.tac.TAC;
 import ir.tac.Value;
@@ -30,7 +32,7 @@ import robusta.Token;
 
 public class IROptimizer {
     // every pass for the -max flag
-    public static final List<String> ALL = List.of("cp", "cpp", "dce", "cf", "cse", "ofe");
+    public static final List<String> ALL = List.of("cp", "cpp", "rlse", "dce", "cf", "cse", "inl", "ofe");
 
     private final CFG cfg;
     private final ReachingDefinitionAnalysis reachingDefinitionAnalyzer;
@@ -57,6 +59,8 @@ public class IROptimizer {
                 return applyConstantFolding();
             case "cse":
                 return applyCommonSubexpressionElimination();
+            case "rlse":
+                return applyReduntandLoadStoreElimination();
             default:
                 return false;
         }
@@ -388,5 +392,30 @@ public class IROptimizer {
         if (!(tac instanceof BinaryOp || tac instanceof UnaryOp)) return false;
         if (tac instanceof Move || tac instanceof Load) return false;
         return true;
+    }
+
+    public boolean applyReduntandLoadStoreElimination() {
+        boolean changed = false;
+        for (BasicBlock block : cfg.blocks()) { 
+            List<TAC> instrs = block.instructions();
+            for (int i = 0; i < instrs.size(); i++) {
+                TAC tac = instrs.get(i);
+                if (tac.isEliminated()) continue;
+                if (!(tac instanceof Store s)) continue;
+
+                for (int j = i - 1; j >= 0; j--) {
+                    TAC prev = instrs.get(j);
+                    if (prev.isEliminated()) continue;
+                    if (prev instanceof Load l && l.dest().equals(s.value())) {
+                        if (l.operand().equals(s.address())) { s.eliminate(); changed = true; }
+                        break;
+                    }
+
+                    // If we hit any of these, we dont know if the load is redundant
+                    if (prev instanceof Call || prev instanceof Arrcpy || (prev instanceof Store p && p.address().equals(s.address()))) break;
+                }
+            }
+        } 
+        return changed;
     }
 }

@@ -72,6 +72,9 @@ public abstract class TAC implements Visitable {
         this.reachingDef = new HashSet<>(reachingDef);
     }
 
+    // same operation and operands, but a new id and dest (dest is ignored if the TAC has none)
+    public abstract TAC copy (int id, Variable dest);
+
     // variable we write or null
     public Variable dest () {
         return null;

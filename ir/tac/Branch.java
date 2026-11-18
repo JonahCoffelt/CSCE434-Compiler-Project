@@ -99,6 +99,11 @@ public class Branch extends Jump {
     }
 
     @Override
+    public TAC copy (int id, Variable dest) {
+        return new Branch(id, cond, value, target());
+    }
+
+    @Override
     public void accept (TACVisitor visitor) {
         visitor.visit(this);
     }
