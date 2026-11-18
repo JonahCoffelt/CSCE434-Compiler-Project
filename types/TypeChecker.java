@@ -145,6 +145,12 @@ public class TypeChecker implements NodeVisitor {
     public void visit (Computation node) {
         currentFunction = node.main();
         node.variables().accept(this);
+
+        // register all functions before reading their calls
+        for (Declaration decl : node.functions()) {
+            symbolTable.insert(decl.symbol().token(), decl.symbol().type());
+        }
+
         node.functions().accept(this);
         currentFunction = node.main();
         node.mainStatementSequence().accept(this);
@@ -261,7 +267,14 @@ public class TypeChecker implements NodeVisitor {
     @Override public void visit (Relation node) {
         Type lhs = typeOf(node.lhs());
         Type rhs = typeOf(node.rhs());
-        Type result = lhs.compare(rhs);
+        robusta.Token.Kind op = node.operator().kind();
+        Type result;
+        // bools only support equality
+        if (lhs instanceof BoolType && (op == robusta.Token.Kind.EQUAL_TO || op == robusta.Token.Kind.NOT_EQUAL)) {
+            result = rhs instanceof BoolType ? new BoolType() : new ErrorType("Cannot compare bool with " + rhs + ".");
+        } else {
+            result = lhs.compare(rhs);
+        }
         lastType = checkResult(node, result);
     }
 
@@ -407,7 +420,6 @@ public class TypeChecker implements NodeVisitor {
     }
 
     @Override public void visit (FunctionDeclaration node) {
-        symbolTable.insert(node.symbol().token(), node.symbol().type());
         symbolTable.enter();
         currentFunction = node.symbol();
         node.body().accept(this);

@@ -203,10 +203,11 @@ public class CFG implements Iterable<BasicBlock> {
                     bra.eliminate();
                 }
 
-                // One predecessor: their phis are plain copies
+                // copy only live phis over
                 List<TAC> succInstrs = successor.instructions();
+                succInstrs.removeIf(tac -> tac instanceof Phi && tac.isEliminated());
                 for (int i = 0; i < succInstrs.size(); i++) {
-                    if (succInstrs.get(i) instanceof Phi phi && !phi.isEliminated()) {
+                    if (succInstrs.get(i) instanceof Phi phi) {
                         succInstrs.set(i, new Move(phi.id(), phi.dest(), phi.arg(0)));
                     }
                 }
