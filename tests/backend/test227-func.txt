@@ -1,0 +1,42 @@
+// Simple function with float, 
+// test scoping: The spec says “Function parameters are scoped with the function body” and 
+//      “Symbols in an inner scope shadow symbols in outer scopes with the same name”.
+// So in every dec(): a,b are params, not globals
+// test also overloading
+// MAXLIVE = 3
+main
+
+float a;
+int b;
+
+function dec(int a, int b) : int {
+    repeat
+        a = a * 2;
+        b = b - 1;
+    until (b == 0);
+
+    return a;
+};
+
+function dec(float a, int b) : float {
+    repeat
+        a = a * 0.5;
+        b = b - 1;
+    until (b == 0);
+
+    return a;
+};
+
+function dec(int b, float a) : float {
+    repeat
+        a = a * 0.5;
+        b = b - 1;
+    until (b == 0);
+
+    return a;
+};
+
+{
+    call printFloat(call dec(5.5, 4)); // 0.34375
+
+}.

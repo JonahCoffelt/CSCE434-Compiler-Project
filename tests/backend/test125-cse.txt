@@ -1,0 +1,39 @@
+// CSE: loops, globals + locals
+// This is also to catch CSE mistakes
+
+main
+int a, b, i, t, u;
+
+function foo() : void {
+    int a, b, s, i, u, v;
+
+    a = call readInt()-2;        // 1
+    b = call readInt()/2;        // 2
+    i = 0;
+    s = 0;
+    repeat
+        u = a + b;             // 3 4 5
+        s = s + u;
+        b = b + 1;
+        v = a + b;             // 4 5 6 (3 4 5 if u reused: b changed in between)
+        call printInt(v);
+        i++;
+    until (i >= 3);
+    call printInt(s);          // 12 (9 if u treated as unchanging and moved out of the loop)
+};
+
+{
+    a = call readInt();        // 1
+    b = call readInt();        // 2
+    t = a + b;                 // 3
+    i = 0;
+    while (i < 3) do
+        u = a + b;             // 3 4 5 (3 3 3 if t reused)
+        call printInt(u);
+        a++;
+        i++;
+    od;
+    call printInt(t);          // 3
+
+    call foo();
+}.

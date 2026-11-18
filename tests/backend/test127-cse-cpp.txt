@@ -1,0 +1,53 @@
+// CSE CPP: Quiz 2
+// returns (a*b + a + b)^2
+// after CPP (c, d -> a; m = phi(a, a) -> a if using SSA) and CSE (c*b, a*b, m*b -> e),
+// s and u become the same expression; an optimizer that iterates should end with
+//   e = a * b; p = a + b; s = e + p; return s * s
+
+main
+
+int x, y;
+
+function compute(int a, int b) : int {
+    int c, d, e, m, n, p, r, s, u;
+
+    c = a;                   // B0: 
+    e = a * b;               //     makes a * b available for CSE
+    if (a > 0) then
+        d = c;               // B1: 
+        m = d;
+        n = c * b;           //    t2 
+        p = a + b;           //    p1 
+    else
+        m = a;               // B2
+        n = a * b;           //    t3 
+        p = a + b;           //    p2 
+    fi;
+    r = m * b;               // B3:    m = phi(d1, a1), n = phi(t2, t3), p = phi(p1, p2) 
+    s = n + p;               //        
+    u = r + p;               // 
+    call printInt(a+b);      // reuse p: simple CSE
+    return s * u;            //     
+};
+
+function reuse_expr(int a, int b) : int {
+    int s, t ;
+
+    if (a*b >0) then 
+        s = a + b;
+    else
+        t = a + b;
+    fi;
+    call printInt(s+t); // to keep these survive DCE
+    return (a + b); // a+b is available on both paths, but stored in 2 different vars // CSE must still work
+};
+
+{
+    x = call readInt();                       // 1 w/ dummy.in
+    y = call readInt();                       // 2 w/ dummy.in
+    call printInt(call compute(x, y));        // 3 25 (B1 path)
+    call println();
+    call printInt(call compute(0 - x, y));    // 1 1 (B2 path)
+    call println();
+    call printInt(call reuse_expr(x*2,y));    // 4 4
+}.

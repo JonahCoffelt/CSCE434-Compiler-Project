@@ -1,0 +1,42 @@
+// cpp: copies of globals across calls
+// a call may write any global, so a copy x = g is no longer available after a call, with non-SSA
+// with SSA propagation is fine but cannot be treated as a memory location that you need to issue LOAD
+
+main
+
+int g, h, k;
+
+function bump() : void {
+    g = g + 10;                   // callee writes g
+};
+
+function setH(int v) : void {
+    h = v;                        // callee writes h
+};
+
+function readG() : int {
+    return g;                     // callee reads g
+};
+
+function local_copy() : void {
+    int x;
+    x = g;                        // local copy of a global
+    call bump();                  // g changes behind x's back
+    call printInt(x);             // 11 (21 if x -> g propagated past the call); 
+                                  // with SSA: g0 (from 2 lines above) can be propagated here; however, one cannot treat g0 as 'the global g in memory'(and hence use a load)
+    call printInt(g);             // 21
+};
+
+{
+    g = call readInt();           // 1 w/ dummy.in
+    h = g;                        // DCE must not remove
+    k = h;                        // chain: k -> h -> g // DCE must not remove
+    call bump();                  // g = 11
+    call printInt(h);             // 1 (11 if h -> g propagated past the call)
+    call setH(5);                 // h = 5
+    call printInt(k);             // 1 (5 if k -> h, 11 if k -> g)
+    call printInt(call readG());  // 11
+    call local_copy();            // 11 21
+}.
+
+// Output is 1 1 11 11 21

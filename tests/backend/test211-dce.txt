@@ -1,0 +1,38 @@
+// dce: related to calls
+
+main
+
+int a, b, c, d;
+
+function foo (int n) : int
+{
+    call printInt(n);
+    return n;
+};
+
+function read_and_print(): int {
+    int a;
+    
+    a = call readInt()+ 42;
+    call printInt(a);
+
+    return a;
+};
+
+// overloading
+function read_and_print(int x) : int {
+
+    // it is valid to write x = call readInt(); // scoping of param: scoped with function body
+
+    call printInt(call readInt() + 50);
+    return x;
+}; 
+
+// dce
+{
+    a = 3;
+    b = 5;
+    c = call foo(a * b); // 15 - function should still be called even if c is unused.
+    c = call read_and_print(); // output 43
+    a = call read_and_print(a); // output 52, 51 if the call above removed which is incorrect
+}.

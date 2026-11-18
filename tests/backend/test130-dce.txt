@@ -1,0 +1,74 @@
+// DCE: set up to catch mistakes
+
+main
+
+function dce_in_loop() : void {
+    int i, q, s, prev;
+    i = 0;
+    repeat
+        i = i + 1;
+        q = i * i;
+    until ((q >= 9) or (i >= 5));    
+    call printInt(i);                // 3 (5 if q = i * i removed)
+
+    // read only in the next iteration
+    prev = 0;
+    s = 0;
+    i = 0;
+    while (i < 4) do
+        s = s + prev;
+        prev = i * 10;               // not read again in this iteration or after the loop
+        i++;
+    od;
+    call printInt(s);                // 30 (0 if prev = i * 10 removed)
+};
+
+function unused_read() : void {
+    int w;
+    // unused result, the call must stay
+    w = call readInt();              // w is never read
+    call printInt(call readInt());   // 2 (1 if the unused readInt was removed)
+};
+
+function removable(int p) : int {
+    int a, b, t;
+
+    a = p * 3;                       // dead: only feeds b
+    b = a + 1;                       // dead: b never read
+    t = p + 1;                       // dead: overwritten on every path before any read
+    t = p + 2;
+    p = p + 100;                     // dead: parameters are copies, p not read again
+    return t;
+};
+
+// will call with (1,2) pair
+function dce_in_if(int a, int b) : void {
+    int x, y, m, n ,c;
+
+    x = a;
+    c = b;
+
+    // overwritten on one path only
+    y = x + 5;                       // 6
+    if (c > 5) then                  // not taken
+        y = 100;
+    fi;
+    call printInt(y);                // 6 (0 or bogus value if y = x + 5 removed)
+
+    // used only in the condition block
+    n = a+b;                         // 3  with provided values of (1, 2)
+    m = n * 2;                       // 6
+    if (m > 5) then
+        call printInt(100);            // 100 (200 if m = n * 2 removed)
+    else
+        call printInt(200);
+    fi;
+};
+
+{
+    call unused_read();
+    call dce_in_loop();
+    call printInt(call removable(7));      // 9
+    call dce_in_if(1,2);
+}.
+

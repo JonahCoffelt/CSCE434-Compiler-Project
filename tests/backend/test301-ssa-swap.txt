@@ -1,0 +1,24 @@
+// swap problem under SSA
+// test CPP in non-SSA
+
+main
+
+int a,b,i,t;
+
+{
+    a = call readInt();   // 1 w/ dummy.in
+    b = call readInt();   // 2 w/ dummy.in
+    i = 0;
+    while (i < 3) do    // no copies are available; cpp must not change anything if non-SSA,
+                        // with SSA the replacement of phi args happens: CPP removes t/a/b copies, swap lives in phis
+        call printInt(b); // 2 1 2
+        t = a;
+        a = b;
+        b = t;
+        i++;
+    od;
+    call printInt(a);     // 2
+    call printInt(b);     // 1
+}.
+
+// if output is e.g., all 2s, an issue with CPP

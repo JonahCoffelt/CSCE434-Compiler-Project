@@ -1,0 +1,26 @@
+//cse
+
+main
+
+int i, j;
+float k, w, z, x, y;
+float[8] a, b;
+
+{
+    i = 1;
+    a[1] = 4.2;
+    x = a[i];
+    k = a[i * 1];
+    j = 2;
+    b[j] = 11.5;
+    while (a[i] < b[j]) do
+        k = a[i] + a[i]; // k reassigned before usage, no phi needed // 8.4 17.8( i.e., 8.9*2)
+        a[i] = k + 0.5; // 8.4+0.5 17.8+0.5
+        z = a[i]; // z reassigned before usage, no phi needed
+        call printFloat(z); // 8.9 18.3
+    od;
+    call println();
+
+    w = a[i]; // same as last printed z
+    call printFloat(w); // 18.3
+}.

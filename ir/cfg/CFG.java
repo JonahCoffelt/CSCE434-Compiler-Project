@@ -652,7 +652,7 @@ public class CFG implements Iterable<BasicBlock> {
             if (var.type() instanceof types.ArrayType) continue;
 
             // Warning message
-            System.out.println("Warning: " + var.symbol().name() + " is used before it is initialized.");
+            System.err.println("Warning: " + var.symbol().name() + " is used before it is initialized.");
 
             // Add zero initalization
             Value zero;
