@@ -1,0 +1,118 @@
+// Tests array return type used inside function arguments
+// Tests scope leak of variables
+// Tests future functions with same name, but different array args (cannot simply use an int array)
+
+main
+
+int[5] x, y, z;
+int[3][5] all;
+int i;
+
+function arrayCopy(int[] src, int[] dest, int length) : void {
+    int i;
+
+    i = 0;
+    while (i < length) do
+        dest[i] = src[i];
+        i++;
+    od;
+};
+
+function arrayInit(int[] dest, int length, int init) : void {
+    int i;
+
+    i = 0;
+    while (i < length) do
+        dest[i] = init;
+        i++;
+    od;
+};
+
+function itod(int[] dest, int length) : void {
+    int i;
+
+    i = 0;
+    while (i < length) do
+        dest[i] = i;
+        i++;
+    od;
+};
+
+function printMatrix(int[][] arr, int cols, int rows) : void {
+    int i;
+
+    if ((cols <= 0) or (rows <= 0)) then
+        call printInt(-9999);
+        call println();
+        return;
+    fi;
+
+    while (i < rows) do
+        call printArray(arr[i], cols); // only works if recognizing arr[i] is of type int[]
+        // another potential thing to do here is to make a local array copy of the rows - that will test arrcpy() built-in
+        i++;
+    od;
+};
+
+// Calls future function and tests scope leak
+function printArray(int[][] arr, int cols, int rows) : void {
+    int i,j;
+
+    if ((cols <= 0) or (rows <= 0)) then
+        call printInt(-99999);
+        call println();
+        return;
+    fi;
+
+    while (i < rows) do
+        j = 0;
+        while (j < cols) do
+            call printInt(arr[i][j]);
+            j++;
+        od;
+        call println();
+        i++;
+    od;
+    call println();
+};
+
+function printArray(int[] arr, int length) : void {
+    int i;
+
+    i = 0;
+    if (length <= 0) then
+        return;
+    fi;
+
+    while (i < length) do
+        call printInt(arr[i]);
+        i++;
+    od;
+    call println();
+};
+
+{
+    call itod(x, 5);
+    call printInt(i); // Should be 0; No out of scope leak
+    call println();
+
+    call arrayInit(y, 5, -1);
+    call arrayInit(z, 5, 10);
+    call printInt(i); // Should be 0; No out of scope leak
+    call println();
+
+    // The followings require careful handling
+    // call arrayCopy(all[0], x, 5);
+    // call arrayCopy(all[1], y, 5);
+    // call arrayCopy(all[2], z, 5);
+
+    call arrayCopy(x, y, 5); // user-defined, not the built-in arrcpy, which will be done in 230
+    call arrayCopy(z, x, 5);
+    call arrayCopy(y, z, 5);
+
+    call printArray(x, 5); // new line included
+    call printArray(z, 5); // new line included
+
+    call printArray(all, 5, 3); // new line included; signature of printArray is (arr,cols,rows)
+    call printInt(i); // Should be 0; No out of scope leak
+}.

@@ -1,0 +1,40 @@
+// Stress test DCE: global vars are live; 
+//to be conservative, you have to assume a function reads/writes *all* globals
+
+main 
+
+int a,x,y,z,m,n;
+
+function foo(int x, int y, int a): int {
+    while(x > 0) do // phi for x and a
+        a = a + y;
+        x -= 1;
+    od;
+    return a + y;
+};
+
+function bar(): void {
+    call printInt(x);
+    call printInt(y);
+    call printInt(a);
+    call printInt(n); // global prints
+    z = a + y; // deadcode if locals
+    // all globals - no dce
+};
+
+{
+    m = call readInt();
+    n = call readInt(); // cannot eliminate: even when n is not being used in functions, you can't remove this call
+                        // if you do remove this call, you are changing the program's semantic: i.e., y will get the 2nd number, no longer 3rd
+    z = call foo(m,n,0);
+    call printInt(z);
+
+    x = m + 1;
+    y = call readInt();
+    a = 100;
+    // all globals: assume they are used in functions
+    // in this case, we cannot eliminate these as they indeed used in bar()
+    call bar();
+    call printInt(z);
+}.
+

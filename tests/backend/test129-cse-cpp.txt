@@ -1,0 +1,54 @@
+// CSE + CPP: Quiz 2
+// returns 4(a+b) - |a-b|   (f = 2(a+b) on both paths)
+// note on SSA: g = b - a and g = a - b look alike, but the phi of them is NOT trivial
+
+main
+
+int x, y, z, w;
+
+function compute(int a, int b) : int {
+    int c, d, e, f, g, r, s, t, u;
+
+    c = a + b;               // B0: 
+    d = c;                   //     
+    if (a < b) then
+        e = a + b;           // B1: e1 // reuse a+b, stored in c above
+        f = e * 2;           //     f1
+        g = b - a;           //     g1
+    else
+        e = d;               // B2: e2
+        f = e * 2;           //     f2
+        g = a - b;           //     g2  (not the same as b - a)
+    fi;
+    r = c * 2;               // B3: t1 // reuse c * 2 (which is stored in f above in non-SSA) 
+                             // better CSE is making c * 2 avail before the if (in non-SSA and SSA) but that's not needed
+    s = e * 2;               //     t2
+    t = r + f;               //     f+f after CPP
+    call printInt(t);        // to prevent t not used and DCE will kill, which then can kill c*2 reuse
+    u = s + f;               //     t4
+    return u - g;            //     t5
+};
+
+function reuse_expr(int a, int b) : int {
+    int s, t ;
+
+    if (a + b >0) then 
+        s = a * b;
+    else
+        t = a * b;
+    fi;
+    call printInt(s+t); // to keep these survive DCE
+    return (a * b); // a*b is available on both paths, but stored in 2 different vars // CSE must still work
+};
+
+{
+    x = call readInt();                   // 1 w/ dummy.in
+    y = call readInt();                   // 2
+    z = call readInt();                   // 3
+    w = call readInt();                   // 4
+    call printInt(call compute(x, y));    // 12 11 (B1 path: a = 1, b = 2)
+    call println();
+    call printInt(call compute(w, z));    // 28 27 (B2 path: a = 4, b = 3)
+    call println();
+    call printInt(call reuse_expr(x*2, w));// 8 8 
+}.

@@ -1,0 +1,51 @@
+// Straight line of code: CSE 
+// On commutative and non-commutative operators
+// This is a flavor of 113. 207 is already on CSE w/ a straight-line function 'without_loops()'
+// MAXLIVE = 8
+
+main
+int a, b;
+
+function non_com_ops() : void {
+    a = call readInt() + 6;    // 7
+    b = call readInt() + 1;    // 3
+    call printInt(a - b);      // 4
+    call printInt(b - a);      // -4   (4 if merged)
+    call printInt(a / b);      // 2
+    call printInt(b / a);      // 0    (2 if merged)
+    call printInt(a % b);      // 1
+    call printInt(b % a);      // 3    (1 if merged)
+    call printInt(a ^ b);      // 343
+    call printInt(b ^ a);      // 2187 (343 if merged)
+    call println();
+};
+
+// In codegen, load globals a,b each should be done once, not multiple
+// 8 live vars before getting printed - this will stress the allocator if we have <8 regs
+function com_ops() : void {
+    bool c1, c2, c3, c4;
+    int s1, s2, s3, s4;
+
+    c1 = a < b;                // false
+    c2 = b < a;                // true  (false if operands sorted without flipping <)
+    c3 = b > a;                // false (equals a < b: merging with c1 is legal)
+    c4 = a > b;                // true  (equals b < a: merging with c2 is legal)
+    s1 = a + b;                // 10
+    s2 = b + a;                // 10    (merging with s1 is legal?)
+    s3 = a * b;                // 21
+    s4 = b * a;                // 21    (merging with s3 is legal?)
+    call printBool(c1);
+    call printBool(c2);
+    call printBool(c3);
+    call printBool(c4);
+    call printInt(s1);
+    call printInt(s2);
+    call printInt(s3);
+    call printInt(s4);
+};
+
+
+{
+    call non_com_ops();
+    call com_ops();
+}.

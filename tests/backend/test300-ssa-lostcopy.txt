@@ -1,0 +1,19 @@
+// Lost copy problem w/ SSA
+// On the screen should see  1 2; if seeing 2 2 : lost copy problem
+
+main
+
+int i, x, y;
+
+{
+    x = 1;
+    i = 0;
+
+    while (i < 2) do
+        y = x; // save initial value of x 
+        x = 2; 
+        call printInt(y); 
+        i += 1;
+    od;
+}.
+

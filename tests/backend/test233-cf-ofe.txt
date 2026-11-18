@@ -1,0 +1,27 @@
+//cf ofe : orphan function is one that is not reachable from main()
+
+main
+
+float x, y;
+
+function foo() : void {
+    call printFloat(1.55);
+    call println();
+    call bar();
+};
+
+function bar() : void {
+    call printFloat(10.55);
+    call println();
+};
+
+{
+    x = 5.00 + 5.00; // cf
+    y = 10.50 + 10.50; // cf 
+    call printFloat(x); // 10.00
+    call printFloat(y); // 21.00
+    call println();
+    if (10 <= 5) then // cf will turn this into dead branch, with foo() gone, bar() is also gone
+        call foo();
+    fi;
+}.

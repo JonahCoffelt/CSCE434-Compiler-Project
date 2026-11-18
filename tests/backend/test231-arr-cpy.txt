@@ -1,0 +1,75 @@
+main
+
+int[3] a, b;
+int length;
+
+function printArr (int[] arr, int length) : void
+{
+    int i;
+
+    // i = 0;
+    if (length <= 0) then
+        return;
+    fi;
+
+    while (i < length) do
+        call printInt(arr[i]);
+        i++;
+    od;
+    call println();
+};
+
+function printArr_3 (int[] arr) : void
+{
+    call printInt(arr[0]);
+    call printInt(arr[1]);
+    call printInt(arr[2]);
+    call println();
+};
+
+function cpyToLocal (int[] arr) : void
+{
+    int[3] vals;
+
+    vals = arr; //internally, you must translate this into arrcpy(), i.e., the next stmt!!!, unless you want to handle it as pointer
+    // call arrcpy(vals, arr, 3);
+    call printArr_3(vals);
+};
+
+function cpyToParam (int[] arr) : void
+{
+    int[3] vals;
+    
+    vals[0] = 2;
+    vals[1] = 4;
+    vals[2] = 6;
+
+    // arr = vals; // internally, you must translate this into arrcpy(), i.e., the next stmt!!!, unless you want to handle it as pointer
+    call arrcpy(arr, vals, 3);
+};
+
+{
+    a[0] = 1;
+    a[1] = 2;
+    a[2] = 3;
+
+    length = 3;
+    call printArr(a,length);
+    call printArr(b,length); // b is a bunch of 0
+    call println();
+
+    call arrcpy(b, a, 3);
+
+    call printArr(a,length);
+    call printArr(b,length);
+    call println();  // now 2 lines of 'a' array
+
+    call cpyToLocal(a); // will print content of a inside here
+    call println();
+
+    call cpyToParam(b); // b's content will be changed here to 2 4 6
+
+    call printArr_3(a);
+    call printArr_3(b);
+    call println(); // now [1,2,3] and [2,4,6]
+}.

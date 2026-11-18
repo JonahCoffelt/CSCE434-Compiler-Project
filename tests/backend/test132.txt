@@ -1,0 +1,64 @@
+// register allocation: 8 values live at once, a smaller version of test002-regAlloc
+// all values are distinct; a wrong spill/reload prints the wrong number
+// MAXLIVE 9: 8 vars and 1 temp
+
+main
+
+// print 4 numbers from start + step
+function print4(int start, int step) : void {
+    // MAXLIVE in here is 4, with no optimizations possible
+    int a, b, c, d;
+
+    a = start;
+    b = a + step;
+    c = b + step;
+    d = c + step;
+     
+    call printInt(a);
+    call printInt(b);
+    call printInt(c);
+    call printInt(d);
+    call println();
+};
+
+function foo() : void {
+    int a, b, c, d, e, f, g, h;
+
+    // if writing a = call readInt(): no cp, cf, dce possible - this can become a spilling test
+    // MAXLIVE in here is 9
+    a = 1 + 0;
+    b = a + 1;          // 2
+    c = b + 1;          // 3
+    if (c > call readInt()) then
+        d = c + 1;      // 4
+    else 
+        d = b + 2;      // 4
+    fi;
+    e = d + 1;          // 5
+    f = e + 1;          // 6
+    g = f + 1;          // 7
+    h = g + 1;          // 8  --- all 8 are live from here to the sum below
+
+    call print4(b*5, 10); // make sure registers are preserved during calls 
+                        // will have output 10 20 30 40
+
+    call printInt(h);            // 8
+    call printInt(g);            // 7
+    call printInt(f);            // 6
+    call printInt(e);            // 5
+    call printInt(d);            // 4
+    call printInt(c);            // 3
+    call printInt(b);            // 2
+    call printInt(a);            // 1
+    call println();
+    call printInt(a + b + c + d + e + f + g + h);   // 36
+};
+
+{
+    call foo();
+}.
+
+// Output:
+// 10 20 30 40 // from print4()
+// 8 7 6 5 4 3 2 1 // from foo()
+// 36

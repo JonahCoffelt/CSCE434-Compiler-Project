@@ -1,0 +1,52 @@
+// CSE on array: 1D and 2D. This is designed to catch a generic CSE mistake on assuming load is an expression
+// that can be reused.
+// The functions here both store through a different index that hits the same element
+// Also arrays are all local!
+
+main
+
+function local_array(): void {
+    int i, j, k, t, u;
+    int[5] arr;
+
+    i = call readInt();           // 1 w/ dummy.in
+    k = call readInt();           // 2 w/ dummy.in
+    j = k - 1;                    // 1 at runtime, but a different name than i
+
+    arr[i] = 10;
+    t = arr[i];
+    arr[j] = 20;
+    u = arr[i];                   // while CSE will reuse the calculation of the array element i
+                                  // what matter is the array read, i.e., load  
+                                  // load is not an expression that you can reuse
+                                  // if you allow load to be reused (i.e., considering load/store redundant elimination)
+                                  // you would have to make sure that every store invalidates available loads   
+
+    call printInt(t);             // 10
+    call printInt(u);             // 20 (10 if arr[i] reused after arr[j] = 20, which is an error)
+    call println();
+};
+
+
+function local_matrix(): void {
+    int i, j, k, t, u;
+    int[5][5] m;
+
+    i = call readInt();           // 3 w/ dummy.in
+    k = call readInt();           // 4 w/ dummy.in
+    j = k - 1;                    // 3 at runtime, but a different name than i
+
+    m[i][k] = 100;
+    t = m[i][k];
+    m[j][j + 1] = 200;            // j == i and j + 1 == k at runtime
+    u = m[i][k];
+    call printInt(t);             // 100
+    call printInt(u);             // 200 (100 if m[i][k] reused, which is an error)
+    call println();
+};
+
+{
+    call local_array();
+    call local_matrix();
+}.
+

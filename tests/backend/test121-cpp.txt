@@ -1,0 +1,43 @@
+// cpp
+main
+
+function straight_line():void {
+    bool a,b;
+    b = call readBool(); // with provided input, this is 'true'
+    a = b;
+    b = not b;
+    call printBool(a); // a bad propagation of a after b has been changed will show here - SSA will not have that issue
+};
+
+function if_stmt(): void {
+    int a,b;
+
+    a = call readInt();      // with provided input: 1
+    b = a;                   // copy
+    if (a < 5) then          // taken 
+        a = a + 10;          // a redefined on one path only
+    fi;
+    call printInt(b);        // 1  (11 if b -> a propagated past the if)
+};
+
+function repeat_stmt() :void {
+    int i, a, c;
+
+    i = 0;
+    a = 1;
+    c = a;
+    a += 10; // pattern similar to straight_line()
+    repeat
+        call printInt(c);    // 1 11 12
+        c = a;               // copy, then its source changes
+        a = a + 1;
+        i++;
+    until (i >= 3);
+    call printInt(c);        // 13 (14 if c -> a propagated to the exit)
+};
+
+{
+    call straight_line(); // true
+    call if_stmt();  // 1 
+    call repeat_stmt(); // 1 11 12 13
+}.

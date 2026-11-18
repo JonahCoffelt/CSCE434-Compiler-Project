@@ -1,0 +1,47 @@
+// max in a loop: optimizations enable each other (CSE makes u = t, then CF folds t - u to 0)
+// MAXLIVE = 10 w/o optimization, 8 with max
+main
+
+function orphan_after_cf() : void {      // OFE: orphan once CF removes the else branch
+    call printInt(-1);
+};
+
+function run() : void {
+    int n, m, lim, k, i, a, b, s, t, u, w, acc, prev, cur, unused;
+
+    n = call readInt();                  // 1 w/ dummy.in
+    m = call readInt();                  // 2
+    lim = 2 + 2;                         // CF: 4
+    k = lim;                             // CP: k = 4
+    acc = 0;
+    cur = 0;
+    i = 0;
+    
+    while (i < k) do                     // CP: i < 4 (but i itself is NOT a constant)
+        a = n + m;                       // 3
+        b = n + m;                       // CSE: b = a
+        t = a * i;
+        u = b * i;                       // CSE after CPP: u = t
+        w = t - u;                       // CF after CSE: self-subtraction, 0
+        acc += t + w;
+        unused = acc * 2;                // DCE: never read
+        prev = cur;                      // copy whose source changes on the next line
+        cur += a;
+        s += prev;
+        i ++;
+    od;
+
+    if (k == 4) then                     // CF after CP: true, else branch removed
+        call printInt(acc);              // 18 (0 if i = 0 propagated into the loop)
+    else
+        call orphan_after_cf();
+    fi;
+
+    call printInt(s);                 // 22  (34 if prev -> cur propagated past cur += a)
+};
+
+{
+    call run();
+}.
+
+// Output: 18 22

@@ -207,7 +207,7 @@ public class IROptimizer {
             cfg.computeDominators();
             cfg.computeDominanceFrontier();
             if (hadExit && cfg.exit() == null) {
-                System.out.println("Warning: infinite loop in " + cfg.name() + ".");
+                System.err.println("Warning: infinite loop in " + cfg.name() + ".");
             }
         }
         return changed;
@@ -257,6 +257,7 @@ public class IROptimizer {
                 boolean r = Boolean.parseBoolean(ops.get(1).toString());
                 if (tac instanceof And) return boolLiteral(l && r);
                 if (tac instanceof Or) return boolLiteral(l || r);
+                if (tac instanceof Cmp) return intLiteral(Boolean.compare(l, r));
             }
         }
         return null;

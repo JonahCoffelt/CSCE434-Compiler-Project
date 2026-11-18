@@ -1,0 +1,63 @@
+// cp cf 
+
+main
+
+int a,b,c,d;
+
+bool e,f;
+
+float g,h;
+
+{	
+    a = 5;
+    // Are these operations handled?
+    b = a % a;
+    b = a / a;
+    b = a - a;
+    b = a / 1;
+    b = a + 0;
+    b = 0 + a;
+    b = a - 0;
+    // Is this handled for floats?
+    g = 5.0;
+    h = g + 0.0;
+    h = g - 0.0;
+    h = g * 1.0;
+    h = g / 1.0;
+    h = 2.05 + g * 0.0 ;
+    h = 0.0 / g + 1.0;
+    // Are same relations considered?
+    if (a < a) then
+        c = 5;
+	fi;
+    if (a > a) then
+        c = 6;
+	fi;
+    if (a >= a) then
+        c = 7;
+	fi;
+    if (a <= a) then
+        c = 8;
+	fi;
+    if (a == a) then
+        c = 9;
+	fi;
+    if (a != a) then
+        c = 10;
+	fi;
+    call printInt(c); // 9
+
+    // How about boolean logic?
+    e = true;
+    f = e and false;
+    call printBool(f); // false
+    e = false;
+    f = e or true;
+    call printBool(f); // true
+
+    call printInt(a); // 5
+    call printInt(b); // 5
+    call printFloat(g); // 5.00
+    call printFloat(h+g); // 6.00
+    
+}.

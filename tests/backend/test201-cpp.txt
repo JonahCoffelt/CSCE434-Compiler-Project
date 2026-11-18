@@ -1,0 +1,24 @@
+// copy propagation test, from register coalesing
+// MAX LIVE is 4
+main
+
+int a, b, x, y, z;
+
+{
+    a = 5 + 2;
+    b = call readInt(); 
+    x = a + b;
+    y = x;
+    z = y + a; // CPP y here
+    call printInt(z); // with dummy input, b is 1, so this is 15
+    if (b < 5) then 
+        x = 2;  // with dummy input, this is taken
+    fi;
+    z = call readInt();
+    if (a > z+100) then 
+        y = z; // with dummy input, this is not taken
+    fi;
+    z = y + x + 10; // CPP y not here
+    call printInt(z); // with dummy input, b is 1, so this is 20
+    call printInt(x); // with dummy input, 2
+}.

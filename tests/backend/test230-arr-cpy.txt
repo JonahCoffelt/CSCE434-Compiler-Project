@@ -1,0 +1,103 @@
+// Modified version of 229: array as params, instead of building arrayCopy(), use arrcpy()
+// and instead using int values, uses float
+// Tests array type used inside function arguments
+// Tests scope leak of variables i.e., global vs local i
+// Tests future functions with same name, but different array args (hence cannot simply use an int array)
+
+main
+
+float[5] x, y, z;
+float[3][5] all;
+
+int i;
+int length;
+
+function arrayCopy(float[] src, float[] dest, int length) : void {
+    int i;
+
+    i = 0;
+    while (i < length) do
+        dest[i] = src[i];
+        i++;
+    od;
+};
+
+function arrayInit(float[] dest, int length, float init) : void {
+    int i;
+
+    i = 0;
+    while (i < length) do
+        dest[i] = init;
+        i++;
+    od;
+};
+
+
+function arrayInit(float[] dest, int length, float init, float step) : void {
+    int i;
+    float val;
+    
+    i = 0;
+    val = init;
+    while (i < length) do
+        dest[i] = val;
+        val += step;
+        i++;
+    od;
+};
+
+
+function itod(float[] dest, int length) : void {
+    int i;
+    float v;
+    i = 0;
+    v = 0.0;
+    while (i < length) do
+        dest[i] = v;
+        v += 1.0; // ++ on float should work fine but writing += 1.0 is explicit
+        i++;
+    od;
+};
+
+
+function printArray(float[] arr, int length) : void {
+    int i;
+
+    i = 0;
+    if (length <= 0) then
+        return;
+    fi;
+
+    while (i < length) do
+        call printFloat(arr[i]);
+        i++;
+    od;
+    call println(); 
+};
+
+{
+    length = 5; // array length
+    call itod(x, length);
+    call printInt(i); // Should be 0; No out of scope leak
+    call println();
+
+    call arrayInit(x, length, 20.0, -0.5);
+    call arrayInit(y, length, -1.0, 2.0);
+    call arrayInit(z, length, 10.0, 0.5);
+    call printInt(i); // Should be 0; No out of scope leak
+    call println();
+
+    // User-defined, as in 229
+    // call arrayCopy(x, y, length);
+    // call arrayCopy(z, x, length);
+    // call arrayCopy(y, z, length);
+
+    // void arrcpy (T[] dest, T[] src, int n) : built-in arrcpy(), note the src-dest order
+    call arrcpy(y, x, length);
+    call arrcpy(x, z, length);
+    
+    call printArray(y, length); // is now x content 20 going down
+    call printArray(x, length); // is now z content 10 going up
+
+    call printInt(i); // Final sanity: should be 0; 
+}.

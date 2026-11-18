@@ -436,12 +436,26 @@ public class Compiler {
 
     private Expression addExpr () {
         Expression left = mulExpr();
-        while (have(NonTerminal.ADD_OP)) {
-            Token op = expectRetrieve(NonTerminal.ADD_OP);
+        while (have(NonTerminal.ADD_OP) || haveNegativeNumber()) {
+            Token op = haveNegativeNumber() ? splitNegativeNumber() : expectRetrieve(NonTerminal.ADD_OP);
             Expression right = mulExpr();
             left = Node.newExpression(left, op, right);
         }
         return left;
+    }
+
+    // check for rhs negative-subtraction case
+    private boolean haveNegativeNumber () {
+        return (have(Token.Kind.INT_VAL) || have(Token.Kind.FLOAT_VAL)) && currentToken.lexeme().startsWith("-");
+    }
+
+    // convert negative on rhs to subtraction
+    private Token splitNegativeNumber () {
+        Token minus = new Token("-", currentToken.lineNumber(), currentToken.charPosition());
+        Token number = new Token(currentToken.lexeme().substring(1), currentToken.lineNumber(), currentToken.charPosition() + 1);
+        number.kind = currentToken.kind;
+        currentToken = number;
+        return minus;
     }
 
     private Expression relExpr () {
