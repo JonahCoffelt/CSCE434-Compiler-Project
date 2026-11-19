@@ -6,6 +6,6 @@ function foo (int n) : int {
 };
 
 {
-    x = call foo(1);    
+    x = call foo(1) + call foo(1);    
     call printInt(x);
 }.

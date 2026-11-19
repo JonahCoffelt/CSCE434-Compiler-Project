@@ -167,6 +167,9 @@ public class CFGForest implements Iterable<CFG> {
                     // Copy the lines
                     List<TAC> functionInstructions = new ArrayList<>();
 
+                    //  TODO: make this more precise
+                    if (functionInstructions.size() > 5) continue;
+
                     // Callee variables -> values used in the inlined code
                     Map<Variable, Value> rename = new HashMap<>();
                     List<Value> args = new ArrayList<>();

@@ -237,6 +237,7 @@ public class IROptimizer {
         List<Value> ops = tac.uses();
         boolean ints = ops.stream().allMatch(v -> v.type() instanceof types.IntType);
         boolean bools = ops.stream().allMatch(v -> v.type() instanceof types.BoolType);
+        boolean floats = ops.stream().allMatch(v -> v.type() instanceof types.FloatType);
 
         if (ints && ops.size() == 2) {
             int l = Integer.parseInt(ops.get(0).toString());
@@ -249,6 +250,18 @@ public class IROptimizer {
             if (tac instanceof Pow) return intLiteral((int) Math.pow(l, r));
             if (tac instanceof Cmp) return intLiteral(Integer.compare(l, r));
         }
+
+        // if (floats && ops.size() == 2) {
+        //     float l = Float.parseFloat(ops.get(0).toString());
+        //     float r = Float.parseFloat(ops.get(1).toString());
+        //     if (tac instanceof Add) return floatLiteral(l + r);
+        //     if (tac instanceof Sub) return floatLiteral(l - r);
+        //     if (tac instanceof Mul) return floatLiteral(l * r);
+        //     if (tac instanceof Div) return r == 0 ? null : floatLiteral(l / r);
+        //     if (tac instanceof Mod) return r == 0 ? null : floatLiteral(l % r);
+        //     if (tac instanceof Pow) return floatLiteral((int) Math.pow(l, r));
+        //     if (tac instanceof Cmp) return intLiteral(Float.compare(l, r));
+        // }
 
         if (bools) {
             boolean l = Boolean.parseBoolean(ops.get(0).toString());
