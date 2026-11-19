@@ -5,7 +5,11 @@ function foo (int n) : int {
     return n + 1;
 };
 
+function boo (int n) : int {
+    return n + 1;
+};
+
 {
-    x = call foo(1) + call foo(1);    
+    x = call foo(call boo(1));
     call printInt(x);
 }.
