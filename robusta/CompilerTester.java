@@ -157,6 +157,9 @@ public class CompilerTester {
             return;
         }
 
+        //Register Allocation
+        c.regAlloc(numRegs);
+
         // code generation: compile to DLX and run it
         try {
             int[] program = c.genCode();

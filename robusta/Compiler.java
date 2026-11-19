@@ -129,12 +129,27 @@ public class Compiler {
     private List<code_gen.instructions.DLXInstruction> dlxProgram;
     private int[] dlxWords;
 
-    // out of SSA -> register allocation + emission -> machine words
-    public int[] genCode () {
+    // register allocation of every function, filled by regAlloc
+    private java.util.Map<ir.cfg.CFG, ra.Allocations> allocations;
+
+    // out of SSA -> register allocation (may insert spill loads/stores into the CFGs)
+    public void regAlloc (int numRegs) {
+        numDataRegisters = numRegs;
+        allocations = new java.util.HashMap<>();
         for (ir.cfg.CFG cfg : cfgs) {
             cfg.convertFromSSA();
+            ra.RA ra = new ra.RA();
+            ra.allocate(cfg, numRegs);
+            allocations.put(cfg, ra.allocs());
         }
-        dlxProgram = new code_gen.DLXEmitter(numDataRegisters).emit(cfgs);
+    }
+
+    // emission -> machine words; call after regAlloc
+    public int[] genCode () {
+        if (allocations == null) {
+            regAlloc(numDataRegisters);
+        }
+        dlxProgram = new code_gen.DLXEmitter(allocations).emit(cfgs);
         dlxWords = dlxProgram.stream().mapToInt(code_gen.instructions.DLXInstruction::getByteCode).toArray();
         return dlxWords;
     }

@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import ra.Allocations;
-import ra.RA;
 import robusta.Symbol;
 import types.ArrayType;
 import types.Type;
@@ -22,7 +21,8 @@ public class DLXEmitter {
     private static final int SP_REG = 29;
     private static final int RETURN_ADDRESS_REG = 31; // set by JSR
 
-    private final int numRegs;
+    // register allocation of every function, from Compiler.regAlloc
+    private final java.util.Map<CFG, Allocations> allocations;
 
     private final List<DLXInstruction> program = new ArrayList<>();
 
@@ -40,8 +40,8 @@ public class DLXEmitter {
     private final HashMap<Symbol, Integer> localOffsets = new HashMap<>();
     private int frameSize;
 
-    public DLXEmitter (int numRegs) {
-        this.numRegs = numRegs;
+    public DLXEmitter (java.util.Map<CFG, Allocations> allocations) {
+        this.allocations = allocations;
     }
 
     // expects the IR to already be out of SSA
@@ -89,10 +89,8 @@ public class DLXEmitter {
     private void emitFunction (CFG cfg) {
         currentCFG = cfg;
 
-        // allocate registers (may insert spill loads/stores into the CFG)
-        RA ra = new RA();
-        ra.allocate(cfg, numRegs);
-        allocs = ra.allocs();
+        // registers were already allocated by Compiler.regAlloc
+        allocs = allocations.get(cfg);
         layoutFrame(cfg);
 
         functionStarts.put(cfg.function(), program.size());
