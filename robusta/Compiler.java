@@ -103,10 +103,16 @@ public class Compiler {
 
     public String optimization (List<String> optStrings, boolean isLoop, boolean isMax) {
         List<String> passes = isMax ? ir.cfg.IROptimizer.ALL : optStrings;
+        String mode = isMax ? "-max" : isLoop ? "-loop" : null;
+        ir.cfg.OptimizationLog.start(scanner.sourceFileName(), passes, mode);
+        int liveBefore = liveInstructions();
+
         boolean changed;
         do {
             changed = false;
+            ir.cfg.OptimizationLog.startRound();
             for (String opt : passes) {
+                ir.cfg.OptimizationLog.startPass(opt);
                 // works on the whole program, not one function
                 if (opt.equals("inl")) {
                     changed |= cfgs.applyFunctionInlining();
@@ -121,7 +127,41 @@ public class Compiler {
                 }
             }
         } while ((isLoop || isMax) && changed);
+
+        String record = ir.cfg.OptimizationLog.finish(liveBefore, liveInstructions());
+        if (!passes.isEmpty()) {
+            writeRecord(record, optStrings, isLoop, isMax);
+        }
         return cfgs.asDotGraph();
+    }
+
+    // non-eliminated TACs in the whole program
+    private int liveInstructions () {
+        int count = 0;
+        for (ir.cfg.CFG cfg : cfgs) {
+            for (ir.cfg.BasicBlock block : cfg.blocks()) {
+                for (ir.tac.TAC tac : block.instructions()) {
+                    if (!tac.isEliminated()) count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    // record_<test>_<passes>[_loop].txt (or record_<test>_max.txt) next to the source file
+    private void writeRecord (String record, List<String> optStrings, boolean isLoop, boolean isMax) {
+        java.io.File source = new java.io.File(scanner.sourceFileName());
+        String name = source.getName();
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) name = name.substring(0, dot);
+
+        String suffix = isMax ? "max" : String.join("_", optStrings) + (isLoop ? "_loop" : "");
+        java.io.File file = new java.io.File(source.getAbsoluteFile().getParentFile(), "record_" + name + "_" + suffix + ".txt");
+        try (java.io.PrintWriter out = new java.io.PrintWriter(file)) {
+            out.print(record);
+        } catch (java.io.IOException e) {
+            System.err.println("Could not write optimization record: " + file);
+        }
     }
 
     // DLX ======================================================================

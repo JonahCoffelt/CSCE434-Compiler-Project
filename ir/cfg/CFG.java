@@ -133,6 +133,7 @@ public class CFG implements Iterable<BasicBlock> {
             phi.args().remove(j);
             if (!phi.isEliminated() && phi.args().size() == 1) {
                 instrs.set(i, new Move(phi.id(), phi.dest(), phi.arg(0)));
+                OptimizationLog.changed(this, phi.toString(), instrs.get(i));
             }
         }
         pred.removeSuccessor(succ);
@@ -171,6 +172,7 @@ public class CFG implements Iterable<BasicBlock> {
         }
         for (BasicBlock block : new ArrayList<>(blocks)) {
             if (!reach.contains(block)) {
+                OptimizationLog.note(this, "removed unreachable block BB" + block.num());
                 removeBlock(block);
             }
         }
@@ -198,9 +200,12 @@ public class CFG implements Iterable<BasicBlock> {
                 // Never merge a block into itself (self loop) or swallow the entry
                 if (successor == block || successor == entry) continue;
 
+                OptimizationLog.note(this, "merged BB" + successor.num() + " into BB" + block.num());
+
                 // A jump to the successor is no longer needed
                 if (block.lastInstruction() instanceof Bra bra) {
                     bra.eliminate();
+                    OptimizationLog.eliminated(this, bra);
                 }
 
                 // copy only live phis over
@@ -209,6 +214,7 @@ public class CFG implements Iterable<BasicBlock> {
                 for (int i = 0; i < succInstrs.size(); i++) {
                     if (succInstrs.get(i) instanceof Phi phi) {
                         succInstrs.set(i, new Move(phi.id(), phi.dest(), phi.arg(0)));
+                        OptimizationLog.changed(this, phi.toString(), succInstrs.get(i));
                     }
                 }
 

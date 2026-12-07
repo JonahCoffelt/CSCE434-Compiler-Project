@@ -16,9 +16,12 @@ public class Scanner implements Iterator<Token> {
 
     private int nextChar;   // contains the next char (-1 == EOF)
 
+    private final String sourceFileName;
+
     // reader will be a FileReader over the source file
     public Scanner (String sourceFileName, Reader reader) {
         // System.out.println("Input: "+sourceFileName);
+        this.sourceFileName = sourceFileName;
         input = new BufferedReader(reader);
     
         closed = false;
@@ -253,6 +256,10 @@ public class Scanner implements Iterator<Token> {
         }
 
         return new Token(c.toString(), startLine, startPos);
+    }
+
+    public String sourceFileName () {
+        return sourceFileName;
     }
 
     private Token scanError(String soFar) {

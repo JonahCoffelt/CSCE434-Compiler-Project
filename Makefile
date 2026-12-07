@@ -108,7 +108,7 @@ dlx:
 
 clean:
 	rm -f robusta/*.class ast/*.class types/*.class ir/*.class ir/tac/*.class ir/cfg/*.class ra/*.class code_gen/*.class code_gen/instructions/*.class
-	find . -path ./.git -prune -o \( -name '*.asm' -o -name '*.o' \) -type f -print -exec rm -f {} +
+	find . -path ./.git -prune -o \( -name '*.asm' -o -name '*.o' -o -name 'record_*.txt' \) -type f -print -exec rm -f {} +
 
 # Builds first to catch compile errors, then zips only .java sources with folder structure kept
 submit: all

@@ -142,8 +142,8 @@ public class CFGForest implements Iterable<CFG> {
                     // Get the tac
                     TAC tac = block.instructions().get(i);
 
-                    // Skip non-calls
-                    if (!(tac instanceof Call c)) continue;
+                    // Skip non-calls (and calls that were already inlined)
+                    if (tac.isEliminated() || !(tac instanceof Call c)) continue;
 
                     // Get the called CFG
                     CFG callee_cfg = cfgFor(c.function());
@@ -208,12 +208,14 @@ public class CFGForest implements Iterable<CFG> {
                         functionInstructions.add(newInstruction);
                     }
 
-                    // Replace the call with the function body
-                    block.instructions().remove(i);
-                    block.instructions().addAll(i, functionInstructions);
+                    // Eliminate the call and put the function body right after it
+                    tac.eliminate();
+                    block.instructions().addAll(i + 1, functionInstructions);
+                    OptimizationLog.note(cfg, tac + "  ->  inlined " + callee_cfg.name());
+                    for (TAC instruction : functionInstructions) OptimizationLog.detail(instruction.toString());
 
                     // Skip past the inlined instructions
-                    i += functionInstructions.size() - 1;
+                    i += functionInstructions.size();
                     changed = true;
                     inlined = true;
                 }
