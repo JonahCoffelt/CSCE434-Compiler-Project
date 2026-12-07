@@ -394,6 +394,9 @@ public class CFG implements Iterable<BasicBlock> {
     // - critical edges are split first so a move only runs on its own edge (lost copy problem)
     // - all moves on one edge act as one parallel copy (swap problem)
     public void convertFromSSA() {
+        // dead phis would become moves that hold registers across loops
+        removeDeadPhis();
+
         // copy: blocks are added while splitting
         for (BasicBlock block : new ArrayList<>(blocks)) {
             List<Phi> phis = new ArrayList<>();
@@ -434,6 +437,36 @@ public class CFG implements Iterable<BasicBlock> {
         }
 
         applyLiteralLowering();
+    }
+
+    // eliminates phis no real instruction reads, even dead cycles that liveness based dce keeps
+    private void removeDeadPhis () {
+        HashMap<Variable, Phi> phiDefs = new HashMap<>();
+        ArrayDeque<Value> work = new ArrayDeque<>();
+        for (BasicBlock block : blocks) {
+            for (TAC tac : block.instructions()) {
+                if (tac.isEliminated()) continue;
+                if (tac instanceof Phi phi) {
+                    phiDefs.put(phi.dest(), phi);
+                } else {
+                    work.addAll(tac.uses());
+                }
+            }
+        }
+
+        // a phi is needed when something needed reads it
+        HashSet<Phi> needed = new HashSet<>();
+        while (!work.isEmpty()) {
+            if (!(work.pop() instanceof Variable var)) continue;
+            Phi phi = phiDefs.get(var);
+            if (phi != null && needed.add(phi)) {
+                work.addAll(phi.args());
+            }
+        }
+
+        for (Phi phi : phiDefs.values()) {
+            if (!needed.contains(phi)) phi.eliminate();
+        }
     }
 
     // new block on the edge pred -> succ; returns it

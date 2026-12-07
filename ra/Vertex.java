@@ -2,6 +2,7 @@ package ra;
 
 import ir.tac.Variable;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -9,6 +10,9 @@ import java.util.Set;
 
 // edges struct
 public class Vertex implements Comparable<Vertex> {
+    // fixed iteration order that does not depend on identity hashes
+    public static final Comparator<Vertex> BY_HEAD = Comparator.comparing(Vertex::getVariableHead);
+
     public final Set<Variable> variables = new HashSet<>();
     public final Set<Vertex> interference = new HashSet<>();
     public final Set<Vertex> move = new HashSet<>();

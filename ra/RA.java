@@ -1,5 +1,6 @@
 package ra;
 
+import code_gen.DLXEmitter;
 import ir.cfg.BasicBlock;
 import ir.cfg.CFG;
 import ir.tac.Load;
@@ -9,6 +10,7 @@ import ir.tac.Return;
 import ir.tac.Store;
 import ir.tac.TAC;
 import ir.tac.Variable;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -22,8 +24,9 @@ public class RA {
     private RIG rig;
     private int nextSlot = 0;
 
-    private static final int RETURN_VALUE_COLOR = 26; // R27
-    private static final int RETURN_ADDRESS_COLOR = 30; // R31
+    // colors are register number minus one, see DLXEmitter.reg
+    private static final int RETURN_VALUE_COLOR = DLXEmitter.RETURN_VALUE_REG - 1;
+    private static final int RETURN_ADDRESS_COLOR = DLXEmitter.RETURN_ADDRESS_REG - 1;
 
     public void allocate(CFG cfg, int k) {
         Set<Variable> unspillable = new HashSet<>();
@@ -37,7 +40,7 @@ public class RA {
             while (coalesced) {
                 coalesced = false;
                 for (Vertex a : rig.vertices()) {
-                    for (Vertex b : a.move) {
+                    for (Vertex b : a.move.stream().sorted(Vertex.BY_HEAD).toList()) {
                         if (!a.canCoalesce(b, k)) continue;
                         rig.coalesce(a, b);
                         coalesced = true;
@@ -73,7 +76,8 @@ public class RA {
             }
 
             // attempt color without spilling
-            Set<Vertex> troublesome = new HashSet<>();
+            // list keeps stack pop order so spill slots are assigned the same way every run
+            List<Vertex> troublesome = new ArrayList<>();
             boolean colored = true;
             while (!stack.isEmpty()) {
                 Variable var = stack.pop();

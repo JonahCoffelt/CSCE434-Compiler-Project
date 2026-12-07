@@ -15,11 +15,11 @@ import types.ArrayType;
 import types.Type;
 
 public class DLXEmitter {
-    private static final int RETURN_VALUE_REG = 27;
+    public static final int RETURN_VALUE_REG = 27;
     private static final int GLOBALS_REG = 30;
     private static final int FP_REG = 28;
     private static final int SP_REG = 29;
-    private static final int RETURN_ADDRESS_REG = 31; // set by JSR
+    public static final int RETURN_ADDRESS_REG = 31; // set by JSR
 
     // register allocation of every function, from Compiler.regAlloc
     private final java.util.Map<CFG, Allocations> allocations;
@@ -76,12 +76,12 @@ public class DLXEmitter {
     /* stack - top
      * R30 ----------------- main
      * globals
-     * main spills
+     * main spills and local arrays
      * ----------------- caller push
      * args
      * FP ----------------- caller prologue
      * caller fp
-     * saved R31
+     * callee saved registers including R31
      * spills and local arrays
      * SP -----------------
      */
@@ -258,7 +258,11 @@ public class DLXEmitter {
             boolean isFloat = lit.type() instanceof types.FloatType;
             appendOpImmediate(isFloat ? Op.FADD : Op.ADD, isFloat, RETURN_VALUE_REG, 0, lit);
         } else if (value != null) {
-            append(DLXInstruction.binaryOp(Op.ADD, RETURN_VALUE_REG, reg(value), 0));
+            // RA usually pins the value into R27 already so skip the self move
+            int source = reg(value);
+            if (source != RETURN_VALUE_REG) {
+                append(DLXInstruction.binaryOp(Op.ADD, RETURN_VALUE_REG, source, 0));
+            }
         }
 
         // epilogue

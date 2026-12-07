@@ -7,7 +7,7 @@ import ir.tac.Move;
 import ir.tac.TAC;
 import ir.tac.Variable;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -102,8 +102,9 @@ public class RIG {
         return adj.get(v);
     }
 
-    public Set<Vertex> vertices() {
-        return new HashSet<>(adj.values());
+    // distinct vertices sorted so callers iterate the same way every run
+    public List<Vertex> vertices() {
+        return adj.values().stream().distinct().sorted(Vertex.BY_HEAD).toList();
     }
 
     public Set<Vertex> lessThanK(int k) {

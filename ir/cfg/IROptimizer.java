@@ -1,4 +1,6 @@
 package ir.cfg;
+import code_gen.instructions.DLXInstruction;
+import code_gen.instructions.Op;
 import ir.tac.Add;
 import ir.tac.And;
 import ir.tac.Arrcpy;
@@ -28,6 +30,7 @@ import ir.tac.Value;
 import ir.tac.UnaryOp;
 import ir.tac.Variable;
 import java.util.List;
+import robusta.DLX;
 import robusta.Token;
 
 public class IROptimizer {
@@ -256,21 +259,26 @@ public class IROptimizer {
             if (tac instanceof Mul) return intLiteral(l * r);
             if (tac instanceof Div) return r == 0 ? null : intLiteral(l / r);
             if (tac instanceof Mod) return r == 0 ? null : intLiteral(l % r);
-            if (tac instanceof Pow) return intLiteral((int) Math.pow(l, r));
+            // POW halts on negative operands so those are left for runtime
+            if (tac instanceof Pow) return l < 0 || r < 0 ? null : intLiteral((int) Math.round(Math.pow(l, r)));
             if (tac instanceof Cmp) return intLiteral(Integer.compare(l, r));
         }
 
-        // if (floats && ops.size() == 2) {
-        //     float l = Float.parseFloat(ops.get(0).toString());
-        //     float r = Float.parseFloat(ops.get(1).toString());
-        //     if (tac instanceof Add) return floatLiteral(l + r);
-        //     if (tac instanceof Sub) return floatLiteral(l - r);
-        //     if (tac instanceof Mul) return floatLiteral(l * r);
-        //     if (tac instanceof Div) return r == 0 ? null : floatLiteral(l / r);
-        //     if (tac instanceof Mod) return r == 0 ? null : floatLiteral(l % r);
-        //     if (tac instanceof Pow) return floatLiteral((int) Math.pow(l, r));
-        //     if (tac instanceof Cmp) return intLiteral(Float.compare(l, r));
-        // }
+        if (floats && ops.size() == 2) {
+            float l = runtimeFloat(Float.parseFloat(ops.get(0).toString()));
+            float r = runtimeFloat(Float.parseFloat(ops.get(1).toString()));
+            if (tac instanceof Add) return floatLiteral(l + r);
+            if (tac instanceof Sub) return floatLiteral(l - r);
+            if (tac instanceof Mul) return floatLiteral(l * r);
+            if (tac instanceof Div) return floatLiteral(l / r);
+            if (tac instanceof Mod) return floatLiteral(l % r);
+            // fCMP treats values closer than EPS as equal
+            if (tac instanceof Cmp) {
+                float diff = l - r;
+                return intLiteral(diff <= -DLX.EPS ? -1 : diff >= DLX.EPS ? 1 : 0);
+            }
+            // DLX has no float pow instruction so pow is not folded
+        }
 
         if (bools) {
             boolean l = Boolean.parseBoolean(ops.get(0).toString());
@@ -364,6 +372,32 @@ public class IROptimizer {
 
     private Literal boolLiteral(boolean value) {
         return new Literal(new ast.BoolLiteral(0, 0, new Token(String.valueOf(value), 0, 0)));
+    }
+
+    // null when an FP16 immediate cannot hold the value exactly, which covers NaN and infinity from zero divisors
+    private Literal floatLiteral(float value) {
+        if (!Float.isFinite(value) || runtimeFloat(value) != value) return null;
+        return new Literal(new ast.FloatLiteral(0, 0, Token.FLOAT_VAL(value, 0, 0)));
+    }
+
+    // the emitter loads float literals as FP16 immediates so this is the value DLX actually sees
+    private float runtimeFloat(float value) {
+        int half = DLXInstruction.floatOp(Op.FADDI, 0, 0, value).getByteCode() & 0xFFFF;
+        return halfToFloat(half);
+    }
+
+    // decodes FP16 bits to a float since Float.float16ToFloat needs JDK 20
+    private static float halfToFloat(int half) {
+        int sign = (half & 0x8000) << 16;
+        int exp = (half >>> 10) & 0x1F;
+        int mant = half & 0x3FF;
+        if (exp == 0x1F) return Float.intBitsToFloat(sign | 0x7F800000 | mant << 13);
+        if (exp == 0) {
+            // subnormal half is mant times 2 to the minus 24
+            float sub = mant * 0x1p-24f;
+            return sign != 0 ? -sub : sub;
+        }
+        return Float.intBitsToFloat(sign | (exp + 112) << 23 | mant << 13);
     }
 
     public boolean applyCommonSubexpressionElimination() {

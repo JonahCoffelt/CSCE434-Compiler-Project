@@ -10,6 +10,15 @@ public class CompilerTester {
     static final String GRAPH_DIR_NAME = "graphs";
     static final String CFG_DOT_FILE_NAME = "cfg.dot";
 
+    // prints the compiler's error report and exits when the last phase failed
+    private static void exitOnError(robusta.Compiler c, String phase, int code) {
+        if (c.hasError()) {
+            System.out.println("Error " + phase + ".");
+            System.out.println(c.errorReport());
+            System.exit(code);
+        }
+    }
+
     public static void main(String[] args) {
         Options options = new Options();
         options.addRequiredOption("s", "src", true, "Source File");
@@ -113,7 +122,9 @@ public class CompilerTester {
         // For IR Visualizer
         String dotgraph_text = null;
         try {
-            dotgraph_text = c.genIR(ast).asDotGraph();
+            ir.cfg.CFGForest cfgs = c.genIR(ast);
+            exitOnError(c, "generating IR", -5);
+            dotgraph_text = cfgs.asDotGraph();
             
             if (cmd.hasOption("cfg")) {
                 String[] cfg_output_options = cmd.getOptionValues("cfg");
@@ -149,6 +160,7 @@ public class CompilerTester {
         String[] optArgs = cmd.getOptionValues("opt");
         List<String> optArguments = (optArgs!=null && optArgs.length != 0) ? Arrays.asList(optArgs) : new ArrayList<String>();
         dotgraph_text = c.optimization(optArguments, cmd.hasOption("loop"), cmd.hasOption("max"));
+        exitOnError(c, "optimizing IR", -7);
         // graph mode: print the optimized graph and stop
         if (cmd.hasOption("cfg")) {
             System.out.println("After optimization");
@@ -159,10 +171,12 @@ public class CompilerTester {
 
         //Register Allocation
         c.regAlloc(numRegs);
+        exitOnError(c, "allocating registers", -9);
 
         // code generation: compile to DLX and run it
         try {
             int[] program = c.genCode();
+            exitOnError(c, "generating code", -6);
 
             // save foo.asm and foo.o next to foo.txt
             int dot = sourceFile.lastIndexOf('.');

@@ -10,3 +10,4 @@ pdf/
 *.asm
 *.o
 record_*.txt
+FAILING_TESTS.md

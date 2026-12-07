@@ -34,6 +34,13 @@ public class Compiler {
         return errorBuffer.length() != 0;
     }
 
+    // records an exception from the IR, optimization, RA or codegen phase
+    private void reportPhaseError (String phase, RuntimeException e) {
+        String message = phase + "Error[" + e.getMessage() + "]";
+        errorBuffer.append(message);
+        errorBuffer.append("\n");
+    }
+
     private class QuitParseException extends RuntimeException {
         private static final long serialVersionUID = 1L;
         public QuitParseException (String errorMessage) {
@@ -96,12 +103,31 @@ public class Compiler {
     // IR ========================================================================
     private ir.cfg.CFGForest cfgs;
 
+    // returns null when IR generation fails, the error is in errorReport
     public ir.cfg.CFGForest genIR (ast.AST ast) {
-        cfgs = new ir.IRGenerator().generate(ast);
+        try {
+            cfgs = new ir.IRGenerator().generate(ast);
+        }
+        catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException e) {
+            reportPhaseError("IR", e);
+            cfgs = null;
+        }
         return cfgs;
     }
 
+    // returns null when a pass fails, the error is in errorReport
     public String optimization (List<String> optStrings, boolean isLoop, boolean isMax) {
+        if (hasError()) return null;
+        try {
+            return runOptimization(optStrings, isLoop, isMax);
+        }
+        catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException e) {
+            reportPhaseError("Optimization", e);
+            return null;
+        }
+    }
+
+    private String runOptimization (List<String> optStrings, boolean isLoop, boolean isMax) {
         List<String> passes = isMax ? ir.cfg.IROptimizer.ALL : optStrings;
         String mode = isMax ? "-max" : isLoop ? "-loop" : null;
         ir.cfg.OptimizationLog.start(scanner.sourceFileName(), passes, mode);
@@ -174,23 +200,38 @@ public class Compiler {
 
     // out of SSA -> register allocation (may insert spill loads/stores into the CFGs)
     public void regAlloc (int numRegs) {
+        if (hasError()) return;
         numDataRegisters = numRegs;
         allocations = new java.util.HashMap<>();
-        for (ir.cfg.CFG cfg : cfgs) {
-            cfg.convertFromSSA();
-            ra.RA ra = new ra.RA();
-            ra.allocate(cfg, numRegs);
-            allocations.put(cfg, ra.allocs());
+        try {
+            for (ir.cfg.CFG cfg : cfgs) {
+                cfg.convertFromSSA();
+                ra.RA ra = new ra.RA();
+                ra.allocate(cfg, numRegs);
+                allocations.put(cfg, ra.allocs());
+            }
+        }
+        catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException e) {
+            reportPhaseError("RegAlloc", e);
+            allocations = null;
         }
     }
 
-    // emission -> machine words; call after regAlloc
+    // emission to machine words after regAlloc, empty when any phase failed
     public int[] genCode () {
         if (allocations == null) {
             regAlloc(numDataRegisters);
         }
-        dlxProgram = new code_gen.DLXEmitter(allocations).emit(cfgs);
-        dlxWords = dlxProgram.stream().mapToInt(code_gen.instructions.DLXInstruction::getByteCode).toArray();
+        if (hasError()) return new int[0];
+        try {
+            dlxProgram = new code_gen.DLXEmitter(allocations).emit(cfgs);
+            dlxWords = dlxProgram.stream().mapToInt(code_gen.instructions.DLXInstruction::getByteCode).toArray();
+        }
+        catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException e) {
+            reportPhaseError("CodeGen", e);
+            dlxProgram = null;
+            dlxWords = new int[0];
+        }
         return dlxWords;
     }
 
