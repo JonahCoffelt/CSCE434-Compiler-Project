@@ -491,52 +491,43 @@ public class CFG implements Iterable<BasicBlock> {
                 // loads go before tac
                 it.previous();
 
-                switch (tac) {
-                    case BinaryOp op -> {
-                        if (op.left() instanceof Literal lit
-                                && (!op.isCommutative() || op.right() instanceof Literal)) {
-                            op.setLeft(lowerLiteral(lit, it));
-                        }
+                if (tac instanceof BinaryOp op) {
+                    if (op.left() instanceof Literal lit
+                            && (!op.isCommutative() || op.right() instanceof Literal)) {
+                        op.setLeft(lowerLiteral(lit, it));
+                    }
 
-                        // array base needs a register
-                        if (op instanceof Adda && isAddress(op.left())) {
-                            op.setLeft(lowerAddress(op.left(), it));
+                    // array base needs a register
+                    if (op instanceof Adda && isAddress(op.left())) {
+                        op.setLeft(lowerAddress(op.left(), it));
+                    }
+                } else if (tac instanceof Output out) {
+                    if (out.value() instanceof Literal lit) out.setValue(lowerLiteral(lit, it));
+                } else if (tac instanceof Store store) {
+                    if (store.value() instanceof Literal lit) store.setValue(lowerLiteral(lit, it));
+                } else if (tac instanceof Branch branch) {
+                    if (branch.value() instanceof Literal lit) branch.setValue(lowerLiteral(lit, it));
+                } else if (tac instanceof Not not) {
+                    if (not.operand() instanceof Literal lit) not.setOperand(lowerLiteral(lit, it));
+                } else if (tac instanceof Call call) {
+                    for (Value arg : call.args()) {
+                        Value pushed = arg;
+                        if (arg instanceof Literal lit) {
+                            pushed = lowerLiteral(lit, it);
+                        } else if (isAddress(arg)) {
+                            pushed = lowerAddress(arg, it);
                         }
+                        it.add(new Push(forest.nextInstrId(), pushed));
                     }
-                    case Output out -> {
-                        if (out.value() instanceof Literal lit) out.setValue(lowerLiteral(lit, it));
+                    call.clearArgs();
+                } else if (tac instanceof Arrcpy arr) {
+                    // store size into R27 so we can still color with k=2 registers
+                    if (arr.count() instanceof Variable count) {
+                        Symbol slotSym = new Symbol(Token.IDENT("_arrcpy_count_" + arr.id(), 0, 0), new types.IntType());
+                        LocalAddress slot = new LocalAddress(slotSym);
+                        it.add(new Store(forest.nextInstrId(), count, slot));
+                        arr.setCount(slot);
                     }
-                    case Store store -> {
-                        if (store.value() instanceof Literal lit) store.setValue(lowerLiteral(lit, it));
-                    }
-                    case Branch branch -> {
-                        if (branch.value() instanceof Literal lit) branch.setValue(lowerLiteral(lit, it));
-                    }
-                    case Not not -> {
-                        if (not.operand() instanceof Literal lit) not.setOperand(lowerLiteral(lit, it));
-                    }
-                    case Call call -> {
-                        for (Value arg : call.args()) {
-                            Value pushed = arg;
-                            if (arg instanceof Literal lit) {
-                                pushed = lowerLiteral(lit, it);
-                            } else if (isAddress(arg)) {
-                                pushed = lowerAddress(arg, it);
-                            }
-                            it.add(new Push(forest.nextInstrId(), pushed));
-                        }
-                        call.clearArgs();
-                    }
-                    case Arrcpy arr -> {
-                        // store size into R27 so we can still color with k=2 registers
-                        if (arr.count() instanceof Variable count) {
-                            Symbol slotSym = new Symbol(Token.IDENT("_arrcpy_count_" + arr.id(), 0, 0), new types.IntType());
-                            LocalAddress slot = new LocalAddress(slotSym);
-                            it.add(new Store(forest.nextInstrId(), count, slot));
-                            arr.setCount(slot);
-                        }
-                    }
-                    default -> {}
                 }
 
                 // back past tac
@@ -631,7 +622,7 @@ public class CFG implements Iterable<BasicBlock> {
     }
 
     public Set<Variable> uninitializedVariables() {
-        LivenessAnalysis liveness = new LivenessAnalysis();
+        LivenessAnalysis liveness = new LivenessAnalysis(true);
         liveness.analyze(this);
 
         Set<Variable> result = new HashSet<>();
@@ -653,7 +644,7 @@ public class CFG implements Iterable<BasicBlock> {
             if (var.type() instanceof types.ArrayType) continue;
 
             // Warning message
-            System.err.println("Warning: " + var.symbol().name() + " is used before it is initialized.");
+            System.out.println("Warning: " + var.symbol().name() + " is used before it is initialized.");
 
             // Add zero initalization
             Value zero;

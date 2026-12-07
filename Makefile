@@ -113,7 +113,7 @@ clean:
 # Builds first to catch compile errors, then zips only .java sources with folder structure kept
 submit: all
 	rm -f submission.zip
-	zip -r submission.zip robusta ast types ir -i '*.java'
+	zip -r submission.zip robusta ast types ir ra code_gen -i '*.java'
 
 test: robusta
 	@fail=0; \

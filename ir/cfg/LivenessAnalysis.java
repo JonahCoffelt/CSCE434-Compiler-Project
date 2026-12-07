@@ -4,6 +4,8 @@ import ir.tac.TAC;
 import ir.tac.Value;
 import ir.tac.Variable;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Queue;
@@ -15,6 +17,17 @@ public class LivenessAnalysis implements IRAnalyzer {
     private final Set<BasicBlock> visited = new HashSet<>();
     private Set<Variable> current;
 
+    // when set, a phi whose result is dead does not make its args live
+    private final boolean ignoreDeadPhis;
+
+    public LivenessAnalysis() {
+        this(false);
+    }
+
+    public LivenessAnalysis(boolean ignoreDeadPhis) {
+        this.ignoreDeadPhis = ignoreDeadPhis;
+    }
+
     @Override
     public void analyze(CFG cfg) {
         visited.clear();
@@ -24,7 +37,9 @@ public class LivenessAnalysis implements IRAnalyzer {
     @Override
     public void BFS(CFG cfg) {
         // seed every block so ones that can't reach the exit still get visited
-        Queue<BasicBlock> queue = new ArrayDeque<>(cfg.blocks().reversed());
+        List<BasicBlock> reversed = new ArrayList<>(cfg.blocks());
+        Collections.reverse(reversed);
+        Queue<BasicBlock> queue = new ArrayDeque<>(reversed);
 
         while (!queue.isEmpty()) {
             BasicBlock block = queue.poll();
@@ -116,6 +131,7 @@ public class LivenessAnalysis implements IRAnalyzer {
         for (TAC tac : instrs) {
             if (!(tac instanceof Phi phi)) break;
             if (phi.isEliminated()) continue;
+            if (ignoreDeadPhis && !phi.liveOut().contains(phi.dest())) continue;
             if (phi.arg(j) instanceof Variable v) result.add(v);
         }
         return result;

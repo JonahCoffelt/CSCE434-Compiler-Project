@@ -129,40 +129,66 @@ public class DLXEmitter {
 
     // translate one TAC into DLX instructions
     private void emit (TAC tac) {
-        switch (tac) {
-            case Add a  -> emitBinaryOp(a, Op.ADD);
-            case Sub s  -> emitBinaryOp(s, Op.SUB);
-            case Mul m  -> emitBinaryOp(m, Op.MUL);
-            case Div d  -> emitBinaryOp(d, Op.DIV);
-            case Mod m  -> emitBinaryOp(m, Op.MOD);
-            case Pow p  -> emitBinaryOp(p, Op.POW);
-            case And a  -> emitBinaryOp(a, Op.AND);
-            case Or o   -> emitBinaryOp(o, Op.OR);
-            case Cmp c  -> emitBinaryOp(c, Op.CMP);
-            case Adda a -> emitBinaryOp(a, Op.ADD);
-
-            case Read r    -> emitReadOp(r, Op.RDI);
-            case ReadF r   -> emitReadOp(r, Op.RDF);
-            case ReadB r   -> emitReadOp(r, Op.RDB);
-            case Write w   -> emitWriteOp(w, Op.WRI);
-            case WriteF w  -> emitWriteOp(w, Op.WRF);
-            case WriteB w  -> emitWriteOp(w, Op.WRB);
-            case WriteNL w -> append(DLXInstruction.writeNL());
-
-            case Call c    -> emitCall(c);
-            case Return r  -> emitReturn(r);
-            case Move m    -> emitMove(m);
-            case Not n     -> emitNot(n);
-            case Load l    -> emitLoad(l);
-            case Lea l -> emitLea(l);
-            case Store s   -> emitStore(s);
-            case Push p    -> append(DLXInstruction.push(reg(p.value()), SP_REG, -4));
-            case Arrcpy a  -> emitArrcpy(a);
-            case End e     -> emitEnd();
-
-            case Branch b -> append(DLXInstruction.branch(conditionToOp(b.cond()), reg(b.value()), b.target()));
-            case Bra b    -> append(DLXInstruction.jump(b.target()));
-            default -> throw new UnsupportedOperationException("[DLX EMIT ERROR] No DLX for: " + tac);
+        if (tac instanceof Add a) {
+            emitBinaryOp(a, Op.ADD);
+        } else if (tac instanceof Sub s) {
+            emitBinaryOp(s, Op.SUB);
+        } else if (tac instanceof Mul m) {
+            emitBinaryOp(m, Op.MUL);
+        } else if (tac instanceof Div d) {
+            emitBinaryOp(d, Op.DIV);
+        } else if (tac instanceof Mod m) {
+            emitBinaryOp(m, Op.MOD);
+        } else if (tac instanceof Pow p) {
+            emitBinaryOp(p, Op.POW);
+        } else if (tac instanceof And a) {
+            emitBinaryOp(a, Op.AND);
+        } else if (tac instanceof Or o) {
+            emitBinaryOp(o, Op.OR);
+        } else if (tac instanceof Cmp c) {
+            emitBinaryOp(c, Op.CMP);
+        } else if (tac instanceof Adda a) {
+            emitBinaryOp(a, Op.ADD);
+        } else if (tac instanceof Read r) {
+            emitReadOp(r, Op.RDI);
+        } else if (tac instanceof ReadF r) {
+            emitReadOp(r, Op.RDF);
+        } else if (tac instanceof ReadB r) {
+            emitReadOp(r, Op.RDB);
+        } else if (tac instanceof Write w) {
+            emitWriteOp(w, Op.WRI);
+        } else if (tac instanceof WriteF w) {
+            emitWriteOp(w, Op.WRF);
+        } else if (tac instanceof WriteB w) {
+            emitWriteOp(w, Op.WRB);
+        } else if (tac instanceof WriteNL) {
+            append(DLXInstruction.writeNL());
+        } else if (tac instanceof Call c) {
+            emitCall(c);
+        } else if (tac instanceof Return r) {
+            emitReturn(r);
+        } else if (tac instanceof Move m) {
+            emitMove(m);
+        } else if (tac instanceof Not n) {
+            emitNot(n);
+        } else if (tac instanceof Load l) {
+            emitLoad(l);
+        } else if (tac instanceof Lea l) {
+            emitLea(l);
+        } else if (tac instanceof Store s) {
+            emitStore(s);
+        } else if (tac instanceof Push p) {
+            append(DLXInstruction.push(reg(p.value()), SP_REG, -4));
+        } else if (tac instanceof Arrcpy a) {
+            emitArrcpy(a);
+        } else if (tac instanceof End) {
+            emitEnd();
+        } else if (tac instanceof Branch b) {
+            append(DLXInstruction.branch(conditionToOp(b.cond()), reg(b.value()), b.target()));
+        } else if (tac instanceof Bra b) {
+            append(DLXInstruction.jump(b.target()));
+        } else {
+            throw new UnsupportedOperationException("[DLX EMIT ERROR] No DLX for: " + tac);
         }
     }
 
@@ -275,10 +301,12 @@ public class DLXEmitter {
     private void emitLea (Lea leaTac) {
         int dest = reg(leaTac.dest());
         Value address = leaTac.operand();
-        switch (address) {
-            case LocalAddress l -> append(DLXInstruction.binaryOp(Op.ADDI, dest, FP_REG, localOffset(l)));
-            case GlobalAddress g -> append(DLXInstruction.binaryOp(Op.ADDI, dest, GLOBALS_REG, globalOffset(g)));
-            default -> throw new UnsupportedOperationException("[DLX EMIT ERROR] Lea of " + address);
+        if (address instanceof LocalAddress l) {
+            append(DLXInstruction.binaryOp(Op.ADDI, dest, FP_REG, localOffset(l)));
+        } else if (address instanceof GlobalAddress g) {
+            append(DLXInstruction.binaryOp(Op.ADDI, dest, GLOBALS_REG, globalOffset(g)));
+        } else {
+            throw new UnsupportedOperationException("[DLX EMIT ERROR] Lea of " + address);
         }
     }
 
