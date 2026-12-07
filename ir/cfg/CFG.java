@@ -627,42 +627,58 @@ public class CFG implements Iterable<BasicBlock> {
         }
     }
 
-    public Set<Variable> uninitializedVariables() {
-        LivenessAnalysis liveness = new LivenessAnalysis(true);
+    public Set<Variable> uninitializedVariables(boolean ignoreGlobalStores) {
+        LivenessAnalysis liveness = new LivenessAnalysis(true, ignoreGlobalStores);
         liveness.analyze(this);
 
         Set<Variable> result = new HashSet<>();
         for (Variable v : liveness.inOf(entry, null)) {
             if (params.contains(v.symbol())) continue;
+
+            // remove temps
+            if (v.symbol().name().startsWith("_t")) continue;
+
+            // arrays are filled with 0s
+            if (v.type() instanceof types.ArrayType) continue;
             result.add(v);
         }
         return result;
     }
 
     public void checkUninitializedVariables() {
-        Set<Variable> vars = uninitializedVariables();
-
-        for (Variable var : vars) {
-            // temporaries are always written before they are read
-            if (var.symbol().name().startsWith("_t")) continue;
-
-            // arrays are zero filled already
-            if (var.type() instanceof types.ArrayType) continue;
-
-            // Warning message
+        // warn about uninit and move 0
+        for (Variable var : uninitializedVariables(true)) {
             System.out.println("Warning: " + var.symbol().name() + " is used before it is initialized.");
-
-            // Add zero initalization
-            Value zero;
-            if (var.type() instanceof types.BoolType) {
-                zero = new ir.tac.Literal(new ast.BoolLiteral(0, 0, new robusta.Token("false", 0, 0)));
-            } else if (var.type() instanceof types.FloatType) {
-                zero = new ir.tac.Literal(new ast.FloatLiteral(0, 0, robusta.Token.FLOAT_VAL(0.0f, 0, 0)));
-            } else {
-                zero = new ir.tac.Literal(new ast.IntegerLiteral(0, 0, robusta.Token.INT_VAL(0, 0, 0)));
-            }
-            entry.instructions().add(0, new Move(forest.nextInstrId(), var, zero));
+            zeroAtEntry(var);
         }
+
+        // drop write back for uninit globals
+        Set<Variable> defined = new HashSet<>();
+        for (BasicBlock block : blocks) {
+            for (TAC tac : block.instructions()) {
+                if (tac.dest() != null) defined.add(tac.dest());
+            }
+        }
+        for (BasicBlock block : blocks) {
+            block.instructions().removeIf(tac -> LivenessAnalysis.isGlobalWriteBack(tac)
+                && !defined.contains((Variable) ((Store) tac).value()));
+        }
+
+        for (Variable var : uninitializedVariables(false)) {
+            zeroAtEntry(var);
+        }
+    }
+
+    private void zeroAtEntry(Variable var) {
+        Value zero;
+        if (var.type() instanceof types.BoolType) {
+            zero = new ir.tac.Literal(new ast.BoolLiteral(0, 0, new robusta.Token("false", 0, 0)));
+        } else if (var.type() instanceof types.FloatType) {
+            zero = new ir.tac.Literal(new ast.FloatLiteral(0, 0, robusta.Token.FLOAT_VAL(0.0f, 0, 0)));
+        } else {
+            zero = new ir.tac.Literal(new ast.IntegerLiteral(0, 0, robusta.Token.INT_VAL(0, 0, 0)));
+        }
+        entry.instructions().add(0, new Move(forest.nextInstrId(), var, zero));
     }
     
     // assumes there are no phis

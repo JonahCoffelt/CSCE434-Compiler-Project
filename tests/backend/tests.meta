@@ -105,3 +105,7 @@ test224-arr-param, max
 test229-arr-param, max
 test230-arr-cpy, max
 test231-arr-cpy, max
+test302-globals-uninit, , 24
+test302-globals-uninit, , 4
+test302-globals-uninit, max, 24
+test302-globals-uninit, max, 4

@@ -679,9 +679,6 @@ public class IRGenerator implements NodeVisitor {
         currentCFG = forest.newMain(node.main());
         currentBlock = currentCFG.entry();
 
-        // zero globals
-        loadGlobals();
-
         BasicBlock exit = currentCFG.newBlock();
         currentCFG.setExit(exit);
 

@@ -1,5 +1,7 @@
 package ir.cfg;
+import ir.tac.GlobalAddress;
 import ir.tac.Phi;
+import ir.tac.Store;
 import ir.tac.TAC;
 import ir.tac.Value;
 import ir.tac.Variable;
@@ -20,12 +22,24 @@ public class LivenessAnalysis implements IRAnalyzer {
     // when set, a phi whose result is dead does not make its args live
     private final boolean ignoreDeadPhis;
 
+    // when set, storing a global to its own address does not count as a use
+    private final boolean ignoreGlobalStores;
+
     public LivenessAnalysis() {
-        this(false);
+        this(false, false);
     }
 
-    public LivenessAnalysis(boolean ignoreDeadPhis) {
+    public LivenessAnalysis(boolean ignoreDeadPhis, boolean ignoreGlobalStores) {
         this.ignoreDeadPhis = ignoreDeadPhis;
+        this.ignoreGlobalStores = ignoreGlobalStores;
+    }
+
+    // store writes global back to its memory address
+    public static boolean isGlobalWriteBack(TAC tac) {
+        return tac instanceof Store st
+            && st.address() instanceof GlobalAddress g
+            && st.value() instanceof Variable v
+            && v.symbol() == g.symbol();
     }
 
     @Override
@@ -67,6 +81,7 @@ public class LivenessAnalysis implements IRAnalyzer {
     @Override
     public void gen(TAC tac) {
         if (tac.isEliminated() || tac instanceof Phi) return;
+        if (ignoreGlobalStores && isGlobalWriteBack(tac)) return;
         for (Value v : tac.uses()) {
             if (v instanceof Variable x) current.add(x);
         }

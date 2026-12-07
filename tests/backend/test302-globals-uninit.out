@@ -1,0 +1,3 @@
+Warning: b is used before it is initialized.
+Warning: flag is used before it is initialized.
+0 10 0 1 5 0 

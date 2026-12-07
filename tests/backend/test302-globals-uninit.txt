@@ -1,0 +1,36 @@
+// globals and uninitialized variable handling in main
+// every case before the first call since calls reload all globals
+main
+
+int a, b, c, d, e, f;
+bool flag;
+
+function bump () : void {
+    d = d + 1;      // no warning, globals are loaded at function entry
+    e = 5;          // callee sets a global main never touched
+};
+
+function readA () : int {
+    return a;       // sees the value main stored before the first call
+};
+
+{
+    call printInt(b);              // warn b, prints 0
+
+    while (flag) do                // warn flag, false so the loop never runs
+        call printInt(99);
+    od;
+
+    a = 10;                        // store of a before the call is kept
+    if (a > 100) then
+        c = 7;                     // c defined on one path only, silent zero for its store
+    fi;
+
+    call bump();                   // stores of d, e, f are dropped
+    call printInt(call readA());   // 10
+    call printInt(c);              // 0
+    call printInt(d);              // 1
+    call printInt(e);              // 5
+    call printInt(f);              // 0, no warning since a callee could have set it
+    call println();
+}.
