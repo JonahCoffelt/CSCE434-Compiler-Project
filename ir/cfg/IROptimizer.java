@@ -195,7 +195,7 @@ public class IROptimizer {
                 }
                 // At least one is a variable
                 else {
-                    Value result = foldAlgebreic(tac);
+                    Value result = foldAlgebraic(tac);
                     // Check that the result is possible (no div 0 etc)
                     if (result == null) continue;
                     // Apply the fold
@@ -286,7 +286,7 @@ public class IROptimizer {
     }
 
     // Fold rules with at least one variable
-    private Value foldAlgebreic(TAC tac) {
+    private Value foldAlgebraic(TAC tac) {
         List<Value> ops = tac.uses();
         if (ops.size() != 2) return null;
         Value l = ops.get(0);
