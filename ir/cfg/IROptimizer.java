@@ -73,6 +73,7 @@ public class IROptimizer {
         for (BasicBlock block : cfg.blocks()) {
             for (TAC tac : block.instructions()) {
                 if (tac.isEliminated()) continue;
+                String before = tac.toString();
 
                 tac.replaceUses(v -> {
                     if (!(v instanceof Variable x)) return v;
@@ -93,6 +94,7 @@ public class IROptimizer {
                     changed[0] = true;
                     return constant;
                 });
+                if (!before.equals(tac.toString())) OptimizationLog.changed(cfg, before, tac);
             }
         }
         return changed[0];
@@ -105,6 +107,7 @@ public class IROptimizer {
         for (BasicBlock block : cfg.blocks()) {
             for (TAC tac : block.instructions()) {
                 if (tac.isEliminated()) continue;
+                String before = tac.toString();
 
                 tac.replaceUses(v -> {
                     if (!(v instanceof Variable x)) return v;
@@ -125,6 +128,7 @@ public class IROptimizer {
                     changed[0] = true;
                     return constant;
                 });
+                if (!before.equals(tac.toString())) OptimizationLog.changed(cfg, before, tac);
             }
         }
         return changed[0];
@@ -149,6 +153,7 @@ public class IROptimizer {
                 // kill if dead
                 if (!tac.liveOut().contains(a.dest())) {
                     tac.eliminate();
+                    OptimizationLog.eliminated(cfg, tac);
                     changed = true;
                 }
             }
@@ -185,6 +190,7 @@ public class IROptimizer {
                     if (result == null) continue;
                     // Apply the fold
                     instrs.set(i, new Move(tac.id(), tac.dest(), result));
+                    OptimizationLog.changed(cfg, tac.toString(), instrs.get(i));
                     changed = true;
                 }
                 // At least one is a variable
@@ -194,6 +200,7 @@ public class IROptimizer {
                     if (result == null) continue;
                     // Apply the fold
                     instrs.set(i, new Move(tac.id(), tac.dest(), result));
+                    OptimizationLog.changed(cfg, tac.toString(), instrs.get(i));
                     changed = true;
                 }
             }
@@ -223,11 +230,13 @@ public class IROptimizer {
         if (branch.cond().test(value)) {
             BasicBlock fall = block.fallThrough();
             block.instructions().set(i, new Bra(branch.id(), branch.target()));
+            OptimizationLog.changed(cfg, branch.toString(), block.instructions().get(i));
             if (fall != null) {
                 cfg.removeEdge(block, fall);
             }
         } else {
             branch.eliminate();
+            OptimizationLog.eliminated(cfg, branch);
             cfg.removeEdge(block, branch.target());
         }
     }
@@ -377,6 +386,7 @@ public class IROptimizer {
 
                 // dest = move <earlier result>, cp/dce clean up the rest
                 instrs.set(i, new Move(tac.id(), b.dest(), earlier));
+                OptimizationLog.changed(cfg, tac.toString(), instrs.get(i));
                 changed = true;
             }
         }
@@ -421,7 +431,7 @@ public class IROptimizer {
                     TAC prev = instrs.get(j);
                     if (prev.isEliminated()) continue;
                     if (prev instanceof Load l && l.dest().equals(s.value())) {
-                        if (l.operand().equals(s.address())) { s.eliminate(); changed = true; }
+                        if (l.operand().equals(s.address())) { s.eliminate(); OptimizationLog.eliminated(cfg, s); changed = true; }
                         break;
                     }
 

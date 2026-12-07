@@ -44,6 +44,7 @@ public class OrphanFunctionElimination {
             if (cfg != forest.main() && !calls.contains(cfg.function())) orphans.add(cfg);
         }
         for (CFG orphan : orphans) {
+            OptimizationLog.note(null, "removed function " + orphan.name());
             forest.remove(orphan);
         }
 
