@@ -175,8 +175,8 @@ public class IROptimizer {
                 TAC tac = instrs.get(i);
                 if (tac.isEliminated()) continue;
 
-                // branch on a constant, remove dead branch
-                if (tac instanceof Branch branch && branch.value() instanceof Literal lit) {
+                // branch on a constant (or a variable folded to one), remove dead branch
+                if (tac instanceof Branch branch && constantOf(branch.value()) instanceof Literal lit) {
                     foldBranch(block, i, branch, lit);
                     branchFolded = true;
                     changed = true;
@@ -242,6 +242,20 @@ public class IROptimizer {
             OptimizationLog.eliminated(cfg, branch);
             cfg.removeEdge(block, branch.target());
         }
+    }
+
+    // v if it is a literal, the literal of v's only definition if that is "v = move <literal>", else null
+    private Value constantOf(Value v) {
+        if (!(v instanceof Variable x)) return v;
+        TAC only = null;
+        for (BasicBlock block : cfg.blocks()) {
+            for (TAC def : block.instructions()) {
+                if (def.isEliminated() || !x.equals(def.dest())) continue;
+                if (only != null) return null;
+                only = def;
+            }
+        }
+        return only instanceof Move m && m.operand() instanceof Literal ? m.operand() : null;
     }
 
     // Folds tac with two literal operands
