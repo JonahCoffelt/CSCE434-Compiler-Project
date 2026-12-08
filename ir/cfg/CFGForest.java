@@ -167,8 +167,15 @@ public class CFGForest implements Iterable<CFG> {
                     // Copy the lines
                     List<TAC> functionInstructions = new ArrayList<>();
 
-                    //  TODO: make this more precise
-                    if (functionInstructions.size() > 5) continue;
+                    // Skip big functions: count the instructions the loop below would copy in
+                    int size = 0;
+                    for (TAC instruction : callee_cfg.entry().instructions()) {
+                        if (instruction.isEliminated() || instruction instanceof Jump) continue;
+                        if (instruction instanceof Load l && l.operand() instanceof ParamAddress) continue;
+                        if (instruction instanceof Return r && (c.dest() == null || r.value() == null)) continue;
+                        size++;
+                    }
+                    if (size > 5) continue;
 
                     // Callee variables -> values used in the inlined code
                     Map<Variable, Value> rename = new HashMap<>();
