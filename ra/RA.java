@@ -140,7 +140,14 @@ public class RA {
 
         // collect all registers
         Set<Integer> usedRegisters = new HashSet<>(allocs.registers.values());
-        usedRegisters.add(RETURN_ADDRESS_COLOR); // JSR clobbers R31
+        // JSR clobbers R31, so only functions that call need to save it
+        boolean calls = false;
+        for (BasicBlock block : cfg.blocks()) {
+            for (TAC tac : block.instructions()) {
+                if (tac instanceof ir.tac.Call && !tac.isEliminated()) calls = true;
+            }
+        }
+        if (calls) usedRegisters.add(RETURN_ADDRESS_COLOR);
 
         // move the return value into R27
         List<TAC> exitInstrs = exit.instructions();

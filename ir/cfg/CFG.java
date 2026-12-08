@@ -681,6 +681,7 @@ public class CFG implements Iterable<BasicBlock> {
     // drop unused loads or writes without changes
     public void pruneUnusedGlobals() {
         Set<Symbol> touched = new HashSet<>();
+        Set<Symbol> written = new HashSet<>();
 
         for (BasicBlock block : blocks) {
             for (TAC tac : block.instructions()) {
@@ -690,6 +691,7 @@ public class CFG implements Iterable<BasicBlock> {
 
                 if (tac.dest() != null) {
                     touched.add(tac.dest().symbol());
+                    written.add(tac.dest().symbol());
                 }
 
                 for (Value v : tac.uses()) {
@@ -704,7 +706,7 @@ public class CFG implements Iterable<BasicBlock> {
         for (BasicBlock block : blocks) {
             block.instructions().removeIf(tac ->
                 (LivenessAnalysis.isGlobalLoad(tac) && !touched.contains(tac.dest().symbol()))
-                || (LivenessAnalysis.isGlobalWriteBack(tac) && !touched.contains(((Variable) ((Store) tac).value()).symbol()))
+                || (LivenessAnalysis.isGlobalWriteBack(tac) && !written.contains(((Variable) ((Store) tac).value()).symbol()))
             );
         }
     }
