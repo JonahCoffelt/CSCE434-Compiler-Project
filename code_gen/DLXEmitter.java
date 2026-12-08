@@ -76,7 +76,7 @@ public class DLXEmitter {
     /* stack - top
      * R30 ----------------- main
      * globals
-     * main spills and local arrays
+     * main spills
      * ----------------- caller push
      * args
      * FP ----------------- caller prologue

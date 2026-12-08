@@ -1,5 +1,6 @@
 package ir.cfg;
 import ir.tac.GlobalAddress;
+import ir.tac.Load;
 import ir.tac.Phi;
 import ir.tac.Store;
 import ir.tac.TAC;
@@ -40,6 +41,13 @@ public class LivenessAnalysis implements IRAnalyzer {
             && st.address() instanceof GlobalAddress g
             && st.value() instanceof Variable v
             && v.symbol() == g.symbol();
+    }
+
+    // load reads global from its memory address into its own variable
+    public static boolean isGlobalLoad(TAC tac) {
+        return tac instanceof Load ld
+            && ld.operand() instanceof GlobalAddress g
+            && ld.dest().symbol() == g.symbol();
     }
 
     @Override

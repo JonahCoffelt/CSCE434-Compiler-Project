@@ -678,6 +678,37 @@ public class CFG implements Iterable<BasicBlock> {
         return result;
     }
 
+    // drop unused loads or writes without changes
+    public void pruneUnusedGlobals() {
+        Set<Symbol> touched = new HashSet<>();
+
+        for (BasicBlock block : blocks) {
+            for (TAC tac : block.instructions()) {
+                if (LivenessAnalysis.isGlobalLoad(tac) || LivenessAnalysis.isGlobalWriteBack(tac)) {
+                    continue;
+                }
+
+                if (tac.dest() != null) {
+                    touched.add(tac.dest().symbol());
+                }
+
+                for (Value v : tac.uses()) {
+                    if (v instanceof Variable x) {
+                        touched.add(x.symbol());
+                    }
+                }
+            }
+        }
+
+        // untouched globals stay in mem
+        for (BasicBlock block : blocks) {
+            block.instructions().removeIf(tac ->
+                (LivenessAnalysis.isGlobalLoad(tac) && !touched.contains(tac.dest().symbol()))
+                || (LivenessAnalysis.isGlobalWriteBack(tac) && !touched.contains(((Variable) ((Store) tac).value()).symbol()))
+            );
+        }
+    }
+
     public void checkUninitializedVariables() {
         // warn about uninit and move 0
         for (Variable var : uninitializedVariables(true)) {
