@@ -105,22 +105,29 @@ public class DLXEmitter {
             append(DLXInstruction.binaryOp(Op.SUBI, SP_REG, SP_REG, frameSize));
         }
 
-        // blocks are emitted in this order
-        List<BasicBlock> order = cfg.blocks();
+        // blocks are emitted in this order, with the epilogue last so the body doesn't jump around it
+        List<BasicBlock> order = new ArrayList<>(cfg.blocks());
+        if (cfg.exit() != null && order.remove(cfg.exit())) {
+            order.add(cfg.exit());
+        }
 
         for (int i = 0; i < order.size(); i++) {
             BasicBlock block = order.get(i);
+            BasicBlock next = i + 1 < order.size() ? order.get(i + 1) : null;
             blockStarts.put(block, program.size());
 
+            TAC last = block.lastInstruction();
             for (TAC tac : block.instructions()) {
-                if (!tac.isEliminated()) {
-                    emit(tac);
-                }
+                if (tac.isEliminated()) continue;
+
+                // a jump to the block emitted right after this one is not needed
+                if (tac == last && tac instanceof Bra bra && bra.target() == next) continue;
+
+                emit(tac);
             }
 
             // a block without an unconditional jump continues into its fall-through
             BasicBlock fall = block.fallThrough();
-            BasicBlock next = i + 1 < order.size() ? order.get(i + 1) : null;
             if (fall != null && fall != next) {
                 append(DLXInstruction.jump(fall));
             }
